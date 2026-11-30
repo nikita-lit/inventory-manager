@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Stock"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Stock.StockView"
+             x:DataType="vm:StockViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16" MaxWidth="480" Spacing="12" IsEnabled="{Binding !SaveCommand.IsRunning}">
+            <TextBlock Classes="title" Text="Stock movement" />
+            <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Direction"
+                      ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" />
+            <controls:ProductPicker />
+            <TextBox PlaceholderText="Reason (optional)" MaxLength="500" AutomationProperties.Name="Reason"
+                     Text="{Binding Reason}" />
+            <TextBlock Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="success" Text="{Binding Message}"
+                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Content="Save" Classes="accent" Command="{Binding SaveCommand}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -14,13 +14,19 @@
 
     <DockPanel>
         <DockPanel DockPanel.Dock="Top" Margin="16,12,16,0" IsVisible="{Binding IsLoggedIn}">
-            <Button DockPanel.Dock="Right" Content="Log out" Command="{Binding LogoutCommand}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Log out" Command="{Binding LogoutCommand}" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <Button Content="Products" Classes.accent="{Binding IsProducts}"
                         Command="{Binding ShowProductsCommand}" />
+                <Button Content="Categories" Classes.accent="{Binding IsCategories}"
+                        IsVisible="{Binding CanManageCategories}" Command="{Binding ShowCategoriesCommand}" />
                 <Button Content="Suppliers" Classes.accent="{Binding IsSuppliers}"
                         Command="{Binding ShowSuppliersCommand}" />
-            </StackPanel>
+                <Button Content="Stock" Classes.accent="{Binding IsStock}"
+                        IsVisible="{Binding CanMoveStock}" Command="{Binding ShowStockCommand}" />
+                <Button Content="Order" Classes.accent="{Binding IsOrder}"
+                        IsVisible="{Binding CanMoveStock}" Command="{Binding ShowOrderCommand}" />
+            </WrapPanel>
         </DockPanel>
         <ContentControl Content="{Binding CurrentPage}" />
     </DockPanel>

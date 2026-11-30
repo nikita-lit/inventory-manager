@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Orders"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Orders.OrderView"
+             x:DataType="vm:OrderViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16" MaxWidth="480" Spacing="12" IsEnabled="{Binding !SubmitCommand.IsRunning}">
+            <TextBlock Classes="title" Text="New order" />
+            <controls:ProductPicker />
+            <Button Content="Add to order" Command="{Binding AddLineCommand}" />
+            <ItemsControl ItemsSource="{Binding Lines}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,4">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Classes="secondary">
+                                    <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding Product.Price, StringFormat={}{0:0.00} €}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                                       Text="{Binding Total, StringFormat={}{0:0.00} €}" />
+                            <Button Grid.Column="2" Content="Remove" CommandParameter="{Binding}"
+                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).RemoveLineCommand}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock FontWeight="SemiBold" IsVisible="{Binding HasLines}"
+                       Text="{Binding Total, StringFormat=Total: {0:0.00} €}" />
+            <TextBlock Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="success" Text="{Binding Message}"
+                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Content="Create order" Classes="accent" IsEnabled="{Binding HasLines}"
+                    Command="{Binding SubmitCommand}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

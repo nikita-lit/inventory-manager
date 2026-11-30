@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Products"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Products.ProductEditorView"
+             x:DataType="vm:ProductEditorViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
+            <StackPanel.IsEnabled>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="!SaveCommand.IsRunning" />
+                    <Binding Path="!DeleteCommand.IsRunning" />
+                </MultiBinding>
+            </StackPanel.IsEnabled>
+            <TextBlock Classes="title" Text="{Binding Title}" />
+            <Label Content="SKU" Target="SkuBox" />
+            <TextBox x:Name="SkuBox" MaxLength="50" Text="{Binding Sku}" />
+            <Label Content="Name" Target="NameBox" />
+            <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+            <Label Content="Price, €" Target="PriceBox" />
+            <TextBox x:Name="PriceBox" MaxLength="13" Text="{Binding Price}" />
+            <Label Content="Minimum stock" Target="MinimumStockBox" />
+            <NumericUpDown x:Name="MinimumStockBox" Value="{Binding MinimumStock}" Minimum="0" Maximum="2147483647"
+                           FormatString="0" ParsingNumberStyle="Integer" />
+            <Label Content="Category" Target="CategoryBox" />
+            <ComboBox x:Name="CategoryBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Categories}"
+                      SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding Name}" />
+            <Label Content="Supplier" Target="SupplierBox" />
+            <ComboBox x:Name="SupplierBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Suppliers}"
+                      SelectedItem="{Binding SelectedSupplier}" DisplayMemberBinding="{Binding Name}" />
+            <Button Content="Load current values" Margin="0,12,0,0" Command="{Binding ShowNewerCommand}"
+                    IsVisible="{Binding NewerProduct, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:EditorActions Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

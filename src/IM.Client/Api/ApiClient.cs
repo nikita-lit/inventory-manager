@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -12,13 +13,23 @@ namespace IM.Client.Api;
 
 public class ApiClient
 {
+    private const string Unreachable = "Cannot reach the server.";
+
+    // The connection may break after the server has already saved the data.
+    private const string MaybeSaved = $"{Unreachable} Check whether the change was saved before trying again.";
+
     private readonly HttpClient _http = new()
     {
         BaseAddress = GetBaseAddress(),
         Timeout = TimeSpan.FromSeconds( 15 )
     };
 
+    private string? _role;
+
     public event Action? SessionExpired;
+
+    public bool IsAdmin => _role == "Admin";
+    public bool IsStaff => IsAdmin || _role == "WarehouseWorker";
 
     public async Task LoginAsync( string username, string password )
     {
@@ -26,7 +37,7 @@ public class ApiClient
             ApiJsonContext.Default.LoginRequest );
         var request = new HttpRequestMessage( HttpMethod.Post, "api/auth/login" ) { Content = content };
 
-        using var response = await SendAsync( request );
+        using var response = await SendAsync( request, Unreachable );
         if ( response.StatusCode == HttpStatusCode.Unauthorized )
             throw new ApiException( "Wrong username or password." );
         if ( response.StatusCode == HttpStatusCode.TooManyRequests )
@@ -34,16 +45,29 @@ public class ApiClient
 
         var login = await ReadAsync( response, ApiJsonContext.Default.LoginResponse );
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue( "Bearer", login.Token );
+        _role = login.Role;
     }
 
     public void Logout()
     {
         _http.DefaultRequestHeaders.Authorization = null;
+        _role = null;
     }
 
-    public Task<List<Product>> GetProductsAsync()
+    public Task<List<Product>> GetProductsAsync( Guid? categoryId = null, string search = "" )
     {
-        return GetAsync( "api/products", ApiJsonContext.Default.ListProduct );
+        var path = $"api/products?category={categoryId}&search={Uri.EscapeDataString( search )}";
+        return GetAsync( path, ApiJsonContext.Default.ListProduct );
+    }
+
+    public Task<Product> GetProductAsync( Guid id )
+    {
+        return GetAsync( $"api/products/{id}", ApiJsonContext.Default.Product );
+    }
+
+    public Task<List<Category>> GetCategoriesAsync()
+    {
+        return GetAsync( "api/categories", ApiJsonContext.Default.ListCategory );
     }
 
     public Task<List<Supplier>> GetSuppliersAsync()
@@ -51,19 +75,104 @@ public class ApiClient
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
     }
 
+    // A null ID creates a new record.
+    public Task SaveProductAsync( Guid? id, ProductRequest product )
+    {
+        return SaveAsync( "api/products", id, JsonContent.Create( product, ApiJsonContext.Default.ProductRequest ) );
+    }
+
+    public Task SaveCategoryAsync( Guid? id, CategoryRequest category )
+    {
+        return SaveAsync( "api/categories", id,
+            JsonContent.Create( category, ApiJsonContext.Default.CategoryRequest ) );
+    }
+
+    public Task SaveSupplierAsync( Guid? id, SupplierRequest supplier )
+    {
+        return SaveAsync( "api/suppliers", id,
+            JsonContent.Create( supplier, ApiJsonContext.Default.SupplierRequest ) );
+    }
+
+    public Task DeleteProductAsync( Guid id )
+    {
+        return DeleteAsync( $"api/products/{id}" );
+    }
+
+    public Task DeleteCategoryAsync( Guid id )
+    {
+        return DeleteAsync( $"api/categories/{id}" );
+    }
+
+    public Task DeleteSupplierAsync( Guid id )
+    {
+        return DeleteAsync( $"api/suppliers/{id}" );
+    }
+
+    public Task<StockMovementResponse> CreateMovementAsync( StockMovementRequest movement )
+    {
+        var content = JsonContent.Create( movement, ApiJsonContext.Default.StockMovementRequest );
+        return PostAsync( "api/stock-movements", content, ApiJsonContext.Default.StockMovementResponse );
+    }
+
+    public Task<OrderResponse> CreateOrderAsync( OrderRequest order )
+    {
+        var content = JsonContent.Create( order, ApiJsonContext.Default.OrderRequest );
+        return PostAsync( "api/orders", content, ApiJsonContext.Default.OrderResponse );
+    }
+
     private async Task<T> GetAsync<T>( string path, JsonTypeInfo<T> type )
     {
-        using var response = await SendAsync( new HttpRequestMessage( HttpMethod.Get, path ) );
-        if ( response.StatusCode == HttpStatusCode.Unauthorized )
-        {
-            SessionExpired?.Invoke();
-            throw new ApiException( "Your session has expired." );
-        }
-
+        using var response = await SendAuthorizedAsync( HttpMethod.Get, path, null, Unreachable );
         return await ReadAsync( response, type );
     }
 
-    private async Task<HttpResponseMessage> SendAsync( HttpRequestMessage request )
+    private async Task<T> PostAsync<T>( string path, HttpContent content, JsonTypeInfo<T> type )
+    {
+        using var response = await SendAuthorizedAsync( HttpMethod.Post, path, content, MaybeSaved );
+        return await ReadAsync( response, type );
+    }
+
+    private async Task SaveAsync( string path, Guid? id, HttpContent content )
+    {
+        var method = HttpMethod.Post;
+        if ( id is not null )
+        {
+            method = HttpMethod.Put;
+            path = $"{path}/{id}";
+        }
+
+        using var response = await SendAuthorizedAsync( method, path, content, MaybeSaved );
+    }
+
+    private async Task DeleteAsync( string path )
+    {
+        using var response = await SendAuthorizedAsync( HttpMethod.Delete, path, null, MaybeSaved );
+    }
+
+    private async Task<HttpResponseMessage> SendAuthorizedAsync( HttpMethod method, string path,
+        HttpContent? content, string unreachableMessage )
+    {
+        var request = new HttpRequestMessage( method, path ) { Content = content };
+        var response = await SendAsync( request, unreachableMessage );
+        if ( response.IsSuccessStatusCode )
+            return response;
+
+        using ( response )
+        {
+            if ( response.StatusCode == HttpStatusCode.Unauthorized )
+            {
+                SessionExpired?.Invoke();
+                throw new ApiException( "Your session has expired." );
+            }
+
+            if ( response.StatusCode == HttpStatusCode.Forbidden )
+                throw new ApiException( "You do not have permission to do this." );
+
+            throw new ApiException( await ReadErrorAsync( response ) );
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendAsync( HttpRequestMessage request, string unreachableMessage )
     {
         try
         {
@@ -71,14 +180,14 @@ public class ApiClient
         }
         catch ( Exception e ) when ( e is HttpRequestException or TaskCanceledException )
         {
-            throw new ApiException( "Cannot reach the server." );
+            throw new ApiException( unreachableMessage );
         }
     }
 
     private static async Task<T> ReadAsync<T>( HttpResponseMessage response, JsonTypeInfo<T> type )
     {
         if ( !response.IsSuccessStatusCode )
-            throw new ApiException( $"The server returned an error ({(int)response.StatusCode})." );
+            throw new ApiException( await ReadErrorAsync( response ) );
 
         try
         {
@@ -91,6 +200,20 @@ public class ApiClient
         }
 
         throw new ApiException( "The server returned an unexpected response." );
+    }
+
+    private static async Task<string> ReadErrorAsync( HttpResponseMessage response )
+    {
+        var message = $"The server returned an error ({(int)response.StatusCode}).";
+        try
+        {
+            var problem = await response.Content.ReadFromJsonAsync( ApiJsonContext.Default.ProblemResponse );
+            return problem?.Detail ?? problem?.Errors?.Values.FirstOrDefault()?.FirstOrDefault() ?? message;
+        }
+        catch ( JsonException )
+        {
+            return message;
+        }
     }
 
     // shortcut: development addresses only, make configurable when the API is deployed.

@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Categories"
+             x:Class="IM.Client.Features.Categories.CategoriesView"
+             x:DataType="vm:CategoriesViewModel">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Add" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}" />
+                <Button Content="Refresh" Command="{Binding LoadCommand}" />
+            </StackPanel>
+            <TextBlock Classes="title" Text="Categories" />
+        </DockPanel>
+        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
+        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock DockPanel.Dock="Top" Text="There are no categories yet." IsVisible="{Binding IsEmpty}" />
+        <ListBox ItemsSource="{Binding Items}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Edit" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                IsVisible="{Binding $parent[UserControl].((vm:CategoriesViewModel)DataContext).CanEdit}"
+                                Command="{Binding $parent[UserControl].((vm:CategoriesViewModel)DataContext).EditCommand}" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</UserControl>

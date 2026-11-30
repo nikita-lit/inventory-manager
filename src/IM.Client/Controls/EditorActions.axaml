@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.ViewModels"
+             x:Class="IM.Client.Controls.EditorActions"
+             x:DataType="vm:EditorViewModel">
+    <StackPanel Spacing="12">
+        <TextBlock Classes="error" Text="{Binding Error}"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Content="Save" Classes="accent" Command="{Binding SaveCommand}" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Content="Delete" IsVisible="{Binding !IsNew}" Command="{Binding AskDeleteCommand}" />
+        </WrapPanel>
+        <StackPanel Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
+            <TextBlock Classes="error" Text="{Binding DeleteQuestion}" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <Button Content="Yes, delete" Command="{Binding DeleteCommand}" />
+                <Button Content="Keep" Command="{Binding KeepItemCommand}" />
+            </WrapPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.ViewModels"
+             x:Class="IM.Client.Controls.ProductPicker"
+             x:DataType="vm:ProductFormViewModel">
+    <StackPanel Spacing="12">
+        <ComboBox PlaceholderText="Product" HorizontalAlignment="Stretch" AutomationProperties.Name="Product"
+                  ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}"
+                  DisplayMemberBinding="{Binding Label}" />
+        <NumericUpDown PlaceholderText="Quantity" AutomationProperties.Name="Quantity"
+                       Value="{Binding Quantity}" Minimum="1" Maximum="1000000" FormatString="0"
+                       ParsingNumberStyle="Integer" />
+    </StackPanel>
+</UserControl>
