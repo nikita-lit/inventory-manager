@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using IM.Api.Auth;
+using IM.Api.Errors;
 
 namespace IM.Api.Products;
 
@@ -27,7 +28,10 @@ public record ProductResponse(
     Guid SupplierId,
     string SupplierName,
     long Stock,
-    uint Version );
+    uint Version )
+{
+    public bool IsBelowMinimum => Stock < MinimumStock;
+}
 
 public static class ProductEndpoints
 {
@@ -36,7 +40,8 @@ public static class ProductEndpoints
         var group = app.MapGroup( "/api/products" );
 
         group.MapGet( "", GetAll )
-            .Produces<List<ProductResponse>>();
+            .Produces<List<ProductResponse>>()
+            .ProducesProblem( StatusCodes.Status400BadRequest );
 
         group.MapGet( "/{id:guid}", Get )
             .Produces<ProductResponse>()
@@ -60,9 +65,23 @@ public static class ProductEndpoints
             .RequireAuthorization( Policies.Admin );
     }
 
-    private static async Task<IResult> GetAll( ProductService service, CancellationToken cancellationToken )
+    private static async Task<IResult> GetAll( string? category, string? search, ProductService service,
+        CancellationToken cancellationToken )
     {
-        return Results.Ok( await service.GetAllAsync( cancellationToken ) );
+        var categoryId = ParseCategory( category );
+        return Results.Ok( await service.GetAllAsync( categoryId, search, cancellationToken ) );
+    }
+
+    // Not bound as Guid, because "?category=" must mean no filter.
+    private static Guid? ParseCategory( string? category )
+    {
+        if ( string.IsNullOrEmpty( category ) )
+            return null;
+
+        if ( !Guid.TryParse( category, out var id ) )
+            throw ApiException.BadRequest( "Category must be a valid ID." );
+
+        return id;
     }
 
     private static async Task<IResult> Get( Guid id, ProductService service, CancellationToken cancellationToken )

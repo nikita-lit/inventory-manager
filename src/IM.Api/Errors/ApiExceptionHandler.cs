@@ -37,6 +37,9 @@ public class ApiExceptionHandler : IExceptionHandler
             case PostgresErrorCodes.ForeignKeyViolation:
             case PostgresErrorCodes.RestrictViolation:
                 return ApiException.Conflict( "A related record does not exist or the record is still in use." );
+            // PostgreSQL text cannot contain the zero character.
+            case PostgresErrorCodes.CharacterNotInRepertoire:
+                return ApiException.BadRequest( "The text contains an unsupported character." );
             default:
                 return null;
         }

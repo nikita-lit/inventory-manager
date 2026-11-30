@@ -23,9 +23,29 @@ public class ProductService( InventoryDbContext db )
         - x.StockMovements.Where( m => m.Direction == StockMovementDirection.Outgoing ).Sum( m => (long)m.Quantity ),
         x.Version );
 
-    public Task<List<ProductResponse>> GetAllAsync( CancellationToken cancellationToken )
+    public Task<List<ProductResponse>> GetAllAsync( Guid? category, string? search,
+        CancellationToken cancellationToken )
     {
-        return db.Products.OrderBy( x => x.Name ).Select( ToResponse ).ToListAsync( cancellationToken );
+        var products = db.Products.AsQueryable();
+
+        if ( category is not null )
+            products = products.Where( x => x.CategoryId == category );
+
+        if ( !string.IsNullOrWhiteSpace( search ) )
+        {
+            var term = search.Trim().ToLowerInvariant();
+            products = products.Where( x => x.Name.ToLower().Contains( term ) || x.Sku.ToLower().Contains( term ) );
+        }
+
+        return products.OrderBy( x => x.Name ).Select( ToResponse ).ToListAsync( cancellationToken );
+    }
+
+    // Locks the products until the transaction ends, so parallel requests cannot spend the same stock.
+    // The fixed order prevents deadlocks between orders that share products.
+    public Task LockAsync( Guid[] ids, CancellationToken cancellationToken )
+    {
+        return db.Database.ExecuteSqlAsync(
+            $"""SELECT 1 FROM "Products" WHERE "Id" = ANY ({ids}) ORDER BY "Id" FOR UPDATE""", cancellationToken );
     }
 
     public async Task<ProductResponse> GetAsync( Guid id, CancellationToken cancellationToken )
