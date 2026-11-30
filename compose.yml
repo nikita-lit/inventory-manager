@@ -11,6 +11,9 @@ services:
       ASPNETCORE_HTTP_PORTS: "8000"
       ConnectionStrings__Inventory: "Host=im.db;Port=5432;Database=inventory;Username=inventory;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
       Database__ApplyMigrations: "true"
+      Jwt__Key: "${JWT_KEY:?Set JWT_KEY in .env}"
+      SeedUsers__Admin: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}"
+      SeedUsers__Service: "${SERVICE_PASSWORD:?Set SERVICE_PASSWORD in .env}"
     depends_on:
       im.db:
         condition: service_healthy
