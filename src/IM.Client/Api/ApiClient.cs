@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -12,6 +13,8 @@ namespace IM.Client.Api;
 
 public class ApiClient
 {
+    private const string Unreachable = "Cannot reach the server.";
+
     private readonly HttpClient _http = new()
     {
         BaseAddress = GetBaseAddress(),
@@ -26,7 +29,7 @@ public class ApiClient
             ApiJsonContext.Default.LoginRequest );
         var request = new HttpRequestMessage( HttpMethod.Post, "api/auth/login" ) { Content = content };
 
-        using var response = await SendAsync( request );
+        using var response = await SendAsync( request, Unreachable );
         if ( response.StatusCode == HttpStatusCode.Unauthorized )
             throw new ApiException( "Wrong username or password." );
         if ( response.StatusCode == HttpStatusCode.TooManyRequests )
@@ -57,19 +60,47 @@ public class ApiClient
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
     }
 
-    private async Task<T> GetAsync<T>( string path, JsonTypeInfo<T> type )
+    public Task<StockMovementResponse> CreateMovementAsync( StockMovementRequest movement )
     {
-        using var response = await SendAsync( new HttpRequestMessage( HttpMethod.Get, path ) );
+        var content = JsonContent.Create( movement, ApiJsonContext.Default.StockMovementRequest );
+        return PostAsync( "api/stock-movements", content, ApiJsonContext.Default.StockMovementResponse );
+    }
+
+    public Task<OrderResponse> CreateOrderAsync( OrderRequest order )
+    {
+        var content = JsonContent.Create( order, ApiJsonContext.Default.OrderRequest );
+        return PostAsync( "api/orders", content, ApiJsonContext.Default.OrderResponse );
+    }
+
+    private Task<T> GetAsync<T>( string path, JsonTypeInfo<T> type )
+    {
+        return SendAuthorizedAsync( new HttpRequestMessage( HttpMethod.Get, path ), type, Unreachable );
+    }
+
+    private Task<T> PostAsync<T>( string path, HttpContent content, JsonTypeInfo<T> type )
+    {
+        // The connection may break after the server has already saved the data.
+        return SendAuthorizedAsync( new HttpRequestMessage( HttpMethod.Post, path ) { Content = content }, type,
+            $"{Unreachable} Check whether the change was saved before trying again." );
+    }
+
+    private async Task<T> SendAuthorizedAsync<T>( HttpRequestMessage request, JsonTypeInfo<T> type,
+        string unreachableMessage )
+    {
+        using var response = await SendAsync( request, unreachableMessage );
         if ( response.StatusCode == HttpStatusCode.Unauthorized )
         {
             SessionExpired?.Invoke();
             throw new ApiException( "Your session has expired." );
         }
 
+        if ( response.StatusCode == HttpStatusCode.Forbidden )
+            throw new ApiException( "You do not have permission to do this." );
+
         return await ReadAsync( response, type );
     }
 
-    private async Task<HttpResponseMessage> SendAsync( HttpRequestMessage request )
+    private async Task<HttpResponseMessage> SendAsync( HttpRequestMessage request, string unreachableMessage )
     {
         try
         {
@@ -77,14 +108,14 @@ public class ApiClient
         }
         catch ( Exception e ) when ( e is HttpRequestException or TaskCanceledException )
         {
-            throw new ApiException( "Cannot reach the server." );
+            throw new ApiException( unreachableMessage );
         }
     }
 
     private static async Task<T> ReadAsync<T>( HttpResponseMessage response, JsonTypeInfo<T> type )
     {
         if ( !response.IsSuccessStatusCode )
-            throw new ApiException( $"The server returned an error ({(int)response.StatusCode})." );
+            throw new ApiException( await ReadErrorAsync( response ) );
 
         try
         {
@@ -97,6 +128,20 @@ public class ApiClient
         }
 
         throw new ApiException( "The server returned an unexpected response." );
+    }
+
+    private static async Task<string> ReadErrorAsync( HttpResponseMessage response )
+    {
+        var message = $"The server returned an error ({(int)response.StatusCode}).";
+        try
+        {
+            var problem = await response.Content.ReadFromJsonAsync( ApiJsonContext.Default.ProblemResponse );
+            return problem?.Detail ?? problem?.Errors?.Values.FirstOrDefault()?.FirstOrDefault() ?? message;
+        }
+        catch ( JsonException )
+        {
+            return message;
+        }
     }
 
     // shortcut: development addresses only, make configurable when the API is deployed.
