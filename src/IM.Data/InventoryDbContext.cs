@@ -11,9 +11,18 @@ public class InventoryDbContext( DbContextOptions<InventoryDbContext> options ) 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating( ModelBuilder modelBuilder )
     {
+        modelBuilder.Entity<User>( entity =>
+        {
+            entity.Property( x => x.Username ).HasMaxLength( 100 ).IsRequired();
+            entity.HasIndex( x => x.Username ).IsUnique();
+            entity.Property( x => x.PasswordHash ).IsRequired();
+            entity.Property( x => x.Role ).HasConversion<string>().HasMaxLength( 50 );
+        } );
+
         modelBuilder.Entity<Category>( entity =>
         {
             entity.Property( x => x.Name ).HasMaxLength( 100 ).IsRequired();

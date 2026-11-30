@@ -1,3 +1,4 @@
+using IM.Api.Auth;
 using IM.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,8 +14,8 @@ public class Program
             ?? throw new InvalidOperationException( "ConnectionStrings:Inventory is required." );
         builder.Services.AddDbContext<InventoryDbContext>( options => options.UseNpgsql( connectionString ) );
 
-        // Add services to the container.
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuth( builder.Configuration );
+        builder.Services.AddValidation();
 
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
@@ -25,36 +26,21 @@ public class Program
         {
             using var scope = app.Services.CreateScope();
             scope.ServiceProvider.GetRequiredService<InventoryDbContext>().Database.Migrate();
+            scope.ServiceProvider.GetRequiredService<AuthService>().SeedUsers();
         }
 
         // Configure the HTTP request pipeline.
         if ( app.Environment.IsDevelopment() )
         {
-            app.MapOpenApi();
+            app.MapOpenApi().AllowAnonymous();
         }
 
         app.UseHttpsRedirection();
 
+        app.UseAuthentication();
         app.UseAuthorization();
 
-        var summaries = new[]
-        {
-            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-        };
-
-        app.MapGet( "/weatherforecast", ( HttpContext httpContext ) =>
-            {
-                var forecast = Enumerable.Range( 1, 5 ).Select( index =>
-                        new WeatherForecast
-                        {
-                            Date = DateOnly.FromDateTime( DateTime.Now.AddDays( index ) ),
-                            TemperatureC = Random.Shared.Next( -20, 55 ),
-                            Summary = summaries[Random.Shared.Next( summaries.Length )]
-                        } )
-                    .ToArray();
-                return forecast;
-            } )
-            .WithName( "GetWeatherForecast" );
+        app.MapAuthEndpoints();
 
         app.Run();
     }
