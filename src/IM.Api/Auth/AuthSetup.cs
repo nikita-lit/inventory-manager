@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using IM.Core.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -9,6 +10,8 @@ namespace IM.Api.Auth;
 
 public static class AuthSetup
 {
+    public const string LoginRateLimit = nameof( LoginRateLimit );
+
     public static void AddAuth( this IServiceCollection services, IConfiguration configuration )
     {
         var keyBytes = Encoding.UTF8.GetBytes( configuration["Jwt:Key"] ?? "" );
@@ -33,6 +36,12 @@ public static class AuthSetup
             };
         } );
 
+        services.AddRateLimiter( options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy( LoginRateLimit, LimitLoginByIp );
+        } );
+
         // Endpoints without an explicit policy still require a valid token.
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy( new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build() )
@@ -40,5 +49,21 @@ public static class AuthSetup
             .AddPolicy( Policies.Staff,
                 p => p.RequireRole( nameof( UserRole.Admin ), nameof( UserRole.WarehouseWorker ) ) )
             .AddPolicy( Policies.Service, p => p.RequireRole( nameof( UserRole.Service ) ) );
+    }
+
+    // shortcut: counts per IP in memory, configure forwarded headers when the API runs behind a proxy.
+    private static RateLimitPartition<string> LimitLoginByIp( HttpContext context )
+    {
+        var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter( ip, CreateLoginLimit );
+    }
+
+    private static FixedWindowRateLimiterOptions CreateLoginLimit( string ip )
+    {
+        return new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5,
+            Window = TimeSpan.FromMinutes( 1 )
+        };
     }
 }

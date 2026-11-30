@@ -20,6 +20,8 @@ public static class AuthEndpoints
         app.MapPost( "/api/auth/login", Login )
             .Produces<LoginResponse>()
             .Produces( StatusCodes.Status401Unauthorized )
+            .Produces( StatusCodes.Status429TooManyRequests )
+            .RequireRateLimiting( AuthSetup.LoginRateLimit )
             .AllowAnonymous();
 
         app.MapPost( "/api/users", CreateUser )
