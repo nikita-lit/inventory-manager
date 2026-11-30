@@ -1,11 +1,12 @@
 using IM.Api.Errors;
 using IM.Api.Products;
+using IM.Api.Realtime;
 using IM.Core.Entities;
 using IM.Data;
 
 namespace IM.Api.Orders;
 
-public class OrderService( InventoryDbContext db, ProductService products )
+public class OrderService( InventoryDbContext db, ProductService products, StockNotifier notifier )
 {
     public async Task<OrderResponse> CreateAsync( OrderRequest request, CancellationToken cancellationToken )
     {
@@ -41,6 +42,7 @@ public class OrderService( InventoryDbContext db, ProductService products )
         db.Orders.Add( order );
         await db.SaveChangesAsync( cancellationToken );
         await transaction.CommitAsync( cancellationToken );
+        await notifier.NotifyAsync( productIds );
 
         var total = lines.Sum( x => x.Quantity * x.UnitPrice );
         return new OrderResponse( order.Id, order.CreatedAt, total, lines );

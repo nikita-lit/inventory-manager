@@ -4,6 +4,7 @@ using IM.Api.Categories;
 using IM.Api.Errors;
 using IM.Api.Orders;
 using IM.Api.Products;
+using IM.Api.Realtime;
 using IM.Api.Reports;
 using IM.Api.Stock;
 using IM.Api.Suppliers;
@@ -50,6 +51,8 @@ public class Program
         builder.Services.AddScoped<StockService>();
         builder.Services.AddScoped<OrderService>();
         builder.Services.AddScoped<ReportService>();
+        builder.Services.AddSingleton<StockConnections>();
+        builder.Services.AddScoped<StockNotifier>();
 
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
@@ -76,6 +79,13 @@ public class Program
         if ( !app.Environment.IsDevelopment() )
             app.UseHttpsRedirection();
 
+        // Pings find clients that disappeared without closing the connection.
+        app.UseWebSockets( new WebSocketOptions
+        {
+            KeepAliveInterval = TimeSpan.FromSeconds( 30 ),
+            KeepAliveTimeout = TimeSpan.FromSeconds( 15 )
+        } );
+
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
@@ -87,6 +97,7 @@ public class Program
         app.MapStockEndpoints();
         app.MapOrderEndpoints();
         app.MapReportEndpoints();
+        app.MapStockSocket();
 
         app.Run();
     }

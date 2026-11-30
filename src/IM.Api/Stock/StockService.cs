@@ -1,12 +1,13 @@
 using IM.Api.Errors;
 using IM.Api.Products;
+using IM.Api.Realtime;
 using IM.Core.Entities;
 using IM.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace IM.Api.Stock;
 
-public class StockService( InventoryDbContext db, ProductService products )
+public class StockService( InventoryDbContext db, ProductService products, StockNotifier notifier )
 {
     public async Task<StockMovementResponse> CreateMovementAsync( StockMovementRequest request,
         CancellationToken cancellationToken )
@@ -30,6 +31,7 @@ public class StockService( InventoryDbContext db, ProductService products )
 
         product = await products.GetAsync( request.ProductId, cancellationToken );
         await transaction.CommitAsync( cancellationToken );
+        await notifier.NotifyAsync( [request.ProductId] );
 
         return new StockMovementResponse( movement.Id, movement.ProductId, movement.Direction, movement.Quantity,
             movement.OccurredAt, movement.Reason, product.Stock );

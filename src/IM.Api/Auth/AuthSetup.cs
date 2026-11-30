@@ -1,5 +1,6 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using IM.Api.Realtime;
 using IM.Core.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -26,6 +27,7 @@ public static class AuthSetup
         services.AddAuthentication( JwtBearerDefaults.AuthenticationScheme ).AddJwtBearer( options =>
         {
             options.MapInboundClaims = false;
+            options.Events = new JwtBearerEvents { OnMessageReceived = ReadSocketToken };
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidIssuer = AuthService.Issuer,
@@ -49,6 +51,15 @@ public static class AuthSetup
             .AddPolicy( Policies.Staff,
                 p => p.RequireRole( nameof( UserRole.Admin ), nameof( UserRole.WarehouseWorker ) ) )
             .AddPolicy( Policies.Service, p => p.RequireRole( nameof( UserRole.Service ) ) );
+    }
+
+    // Browsers cannot send headers with a WebSocket. Other requests must not carry the token in the URL.
+    private static Task ReadSocketToken( MessageReceivedContext context )
+    {
+        if ( context.Request.Path == StockSocketEndpoint.Path )
+            context.Token = context.Request.Query["access_token"];
+
+        return Task.CompletedTask;
     }
 
     // shortcut: counts per IP in memory, configure forwarded headers when the API runs behind a proxy.
