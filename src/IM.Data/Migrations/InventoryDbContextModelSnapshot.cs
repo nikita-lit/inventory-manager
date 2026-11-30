@@ -41,6 +41,54 @@ namespace IM.Data.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("IM.Core.Entities.LowStockReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("LowStockReports");
+                });
+
+            modelBuilder.Entity("IM.Core.Entities.LowStockReportItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MinimumStock")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<long>("Stock")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId");
+
+                    b.ToTable("LowStockReportItems");
+                });
+
             modelBuilder.Entity("IM.Core.Entities.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -242,6 +290,17 @@ namespace IM.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("IM.Core.Entities.LowStockReportItem", b =>
+                {
+                    b.HasOne("IM.Core.Entities.LowStockReport", "Report")
+                        .WithMany("Items")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Report");
+                });
+
             modelBuilder.Entity("IM.Core.Entities.OrderLine", b =>
                 {
                     b.HasOne("IM.Core.Entities.Category", "Category")
@@ -309,6 +368,11 @@ namespace IM.Data.Migrations
             modelBuilder.Entity("IM.Core.Entities.Category", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("IM.Core.Entities.LowStockReport", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("IM.Core.Entities.Order", b =>

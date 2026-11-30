@@ -13,10 +13,7 @@ public class StockService( InventoryDbContext db, ProductService products )
     {
         await using var transaction = await db.Database.BeginTransactionAsync( cancellationToken );
 
-        // Lock the product row so parallel outgoing movements cannot both spend the same stock.
-        await db.Database.ExecuteSqlAsync(
-            $"""SELECT 1 FROM "Products" WHERE "Id" = {request.ProductId} FOR UPDATE""", cancellationToken );
-
+        await products.LockAsync( [request.ProductId], cancellationToken );
         var product = await products.GetAsync( request.ProductId, cancellationToken );
         if ( request.Direction == StockMovementDirection.Outgoing && product.Stock < request.Quantity )
             throw ApiException.Conflict( $"Not enough stock: {product.Stock} available." );

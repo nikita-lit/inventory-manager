@@ -11,6 +11,8 @@ public class InventoryDbContext( DbContextOptions<InventoryDbContext> options ) 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+    public DbSet<LowStockReport> LowStockReports => Set<LowStockReport>();
+    public DbSet<LowStockReportItem> LowStockReportItems => Set<LowStockReportItem>();
     public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating( ModelBuilder modelBuilder )
@@ -69,6 +71,19 @@ public class InventoryDbContext( DbContextOptions<InventoryDbContext> options ) 
                 table.HasCheckConstraint( "CK_StockMovements_OrderDirection",
                     "\"OrderLineId\" IS NULL OR \"Direction\" = 2" );
             } );
+        } );
+
+        modelBuilder.Entity<LowStockReport>( entity =>
+        {
+            entity.HasIndex( x => x.CreatedAt );
+            entity.HasMany( x => x.Items ).WithOne( x => x.Report )
+                .HasForeignKey( x => x.ReportId ).OnDelete( DeleteBehavior.Cascade );
+        } );
+
+        modelBuilder.Entity<LowStockReportItem>( entity =>
+        {
+            entity.Property( x => x.Sku ).HasMaxLength( 50 ).IsRequired();
+            entity.Property( x => x.ProductName ).HasMaxLength( 200 ).IsRequired();
         } );
 
         modelBuilder.Entity<Order>().HasIndex( x => x.CreatedAt );
