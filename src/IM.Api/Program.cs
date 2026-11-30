@@ -23,6 +23,12 @@ public class Program
         builder.Services.AddAuth( builder.Configuration );
         builder.Services.AddValidation();
         builder.Services.AddProblemDetails();
+
+        // The Browser client runs on another origin.
+        var corsOrigins = builder.Configuration.GetSection( "Cors:Origins" ).Get<string[]>() ?? [];
+        builder.Services.AddCors( options => options.AddDefaultPolicy( policy =>
+            policy.WithOrigins( corsOrigins ).AllowAnyHeader().AllowAnyMethod() ) );
+
         builder.Services.AddExceptionHandler<ApiExceptionHandler>();
         builder.Services.ConfigureHttpJsonOptions( options =>
         {
@@ -56,7 +62,11 @@ public class Program
         }
 
         app.UseExceptionHandler();
-        app.UseHttpsRedirection();
+        app.UseCors();
+
+        // HTTP clients drop the token on a redirect, so development stays on plain HTTP.
+        if ( !app.Environment.IsDevelopment() )
+            app.UseHttpsRedirection();
 
         app.UseRateLimiter();
         app.UseAuthentication();
