@@ -6,11 +6,13 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" />
         <PackageReference Include="Testcontainers.PostgreSql" />
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio" />
         <ProjectReference Include="../../src/IM.Api/IM.Api.csproj" />
+        <ProjectReference Include="../../src/IM.Worker/IM.Worker.csproj" />
     </ItemGroup>
 
 </Project>

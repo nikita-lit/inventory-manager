@@ -6,6 +6,7 @@
     </Folder>
     <Folder Name="/Server/">
         <Project Path="src/IM.Api/IM.Api.csproj" />
+        <Project Path="src/IM.Worker/IM.Worker.csproj" />
     </Folder>
     <Folder Name="/Client/">
         <Project Path="src/IM.Client/IM.Client.csproj" />
