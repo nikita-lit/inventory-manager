@@ -1,0 +1,82 @@
+using System.Linq.Expressions;
+using IM.Api.Errors;
+using IM.Core.Entities;
+using IM.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace IM.Api.Products;
+
+public class ProductService( InventoryDbContext db )
+{
+    // Stock is never stored: it is always incoming minus outgoing movements.
+    private static readonly Expression<Func<Product, ProductResponse>> ToResponse = x => new ProductResponse(
+        x.Id,
+        x.Sku,
+        x.Name,
+        x.Price,
+        x.MinimumStock,
+        x.CategoryId,
+        x.Category.Name,
+        x.SupplierId,
+        x.Supplier.Name,
+        x.StockMovements.Where( m => m.Direction == StockMovementDirection.Incoming ).Sum( m => (long)m.Quantity )
+        - x.StockMovements.Where( m => m.Direction == StockMovementDirection.Outgoing ).Sum( m => (long)m.Quantity ),
+        x.Version );
+
+    public Task<List<ProductResponse>> GetAllAsync( CancellationToken cancellationToken )
+    {
+        return db.Products.OrderBy( x => x.Name ).Select( ToResponse ).ToListAsync( cancellationToken );
+    }
+
+    public async Task<ProductResponse> GetAsync( Guid id, CancellationToken cancellationToken )
+    {
+        var product = await db.Products.Where( x => x.Id == id ).Select( ToResponse )
+            .SingleOrDefaultAsync( cancellationToken );
+        if ( product is null )
+            throw ApiException.NotFound( "Product not found." );
+
+        return product;
+    }
+
+    public async Task<ProductResponse> CreateAsync( ProductRequest request, CancellationToken cancellationToken )
+    {
+        var product = new Product();
+        Apply( product, request );
+        db.Products.Add( product );
+        await db.SaveChangesAsync( cancellationToken );
+        return await GetAsync( product.Id, cancellationToken );
+    }
+
+    public async Task<ProductResponse> UpdateAsync( Guid id, UpdateProductRequest request,
+        CancellationToken cancellationToken )
+    {
+        var product = await db.Products.FindAsync( [id], cancellationToken );
+        if ( product is null )
+            throw ApiException.NotFound( "Product not found." );
+
+        // Checked here too, because EF skips the UPDATE and its token check when no field differs.
+        if ( product.Version != request.Version )
+            throw ApiException.Conflict( "The product was changed by someone else." );
+
+        Apply( product, request );
+        await db.SaveChangesAsync( cancellationToken );
+        return await GetAsync( id, cancellationToken );
+    }
+
+    public async Task DeleteAsync( Guid id, CancellationToken cancellationToken )
+    {
+        var deleted = await db.Products.Where( x => x.Id == id ).ExecuteDeleteAsync( cancellationToken );
+        if ( deleted == 0 )
+            throw ApiException.NotFound( "Product not found." );
+    }
+
+    private static void Apply( Product product, ProductRequest request )
+    {
+        product.Sku = request.Sku;
+        product.Name = request.Name;
+        product.Price = request.Price;
+        product.MinimumStock = request.MinimumStock;
+        product.CategoryId = request.CategoryId;
+        product.SupplierId = request.SupplierId;
+    }
+}

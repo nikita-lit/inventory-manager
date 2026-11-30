@@ -1,4 +1,10 @@
+using System.Text.Json.Serialization;
 using IM.Api.Auth;
+using IM.Api.Categories;
+using IM.Api.Errors;
+using IM.Api.Products;
+using IM.Api.Stock;
+using IM.Api.Suppliers;
 using IM.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +22,20 @@ public class Program
 
         builder.Services.AddAuth( builder.Configuration );
         builder.Services.AddValidation();
+        builder.Services.AddProblemDetails();
+        builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+        builder.Services.ConfigureHttpJsonOptions( options =>
+        {
+            // A missing price or category must be an error, not a silent zero.
+            options.SerializerOptions.RespectRequiredConstructorParameters = true;
+            options.SerializerOptions.Converters.Add(
+                new JsonStringEnumConverter( namingPolicy: null, allowIntegerValues: false ) );
+        } );
+
+        builder.Services.AddScoped<CategoryService>();
+        builder.Services.AddScoped<SupplierService>();
+        builder.Services.AddScoped<ProductService>();
+        builder.Services.AddScoped<StockService>();
 
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
@@ -35,6 +55,7 @@ public class Program
             app.MapOpenApi().AllowAnonymous();
         }
 
+        app.UseExceptionHandler();
         app.UseHttpsRedirection();
 
         app.UseRateLimiter();
@@ -42,6 +63,10 @@ public class Program
         app.UseAuthorization();
 
         app.MapAuthEndpoints();
+        app.MapCategoryEndpoints();
+        app.MapSupplierEndpoints();
+        app.MapProductEndpoints();
+        app.MapStockEndpoints();
 
         app.Run();
     }
