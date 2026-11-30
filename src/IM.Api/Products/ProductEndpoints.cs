@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using IM.Api.Auth;
-using IM.Api.Errors;
+using IM.Api.Categories;
 
 namespace IM.Api.Products;
 
@@ -71,20 +71,8 @@ public static class ProductEndpoints
     private static async Task<IResult> GetAll( string? category, string? search, ProductService service,
         CancellationToken cancellationToken )
     {
-        var categoryId = ParseCategory( category );
+        var categoryId = CategoryFilter.Parse( category );
         return Results.Ok( await service.GetAllAsync( categoryId, search, cancellationToken ) );
-    }
-
-    // Not bound as Guid, because "?category=" must mean no filter.
-    private static Guid? ParseCategory( string? category )
-    {
-        if ( string.IsNullOrEmpty( category ) )
-            return null;
-
-        if ( !Guid.TryParse( category, out var id ) )
-            throw ApiException.BadRequest( "Category must be a valid ID." );
-
-        return id;
     }
 
     private static async Task<IResult> GetLowStock( ProductService service, CancellationToken cancellationToken )

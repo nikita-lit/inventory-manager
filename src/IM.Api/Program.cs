@@ -22,6 +22,10 @@ public class Program
             ?? throw new InvalidOperationException( "ConnectionStrings:Inventory is required." );
         builder.Services.AddDbContext<InventoryDbContext>( options => options.UseNpgsql( connectionString ) );
 
+        var timeZoneId = builder.Configuration["Shop:TimeZone"]
+            ?? throw new InvalidOperationException( "Shop:TimeZone is required." );
+        builder.Services.AddSingleton( TimeZoneInfo.FindSystemTimeZoneById( timeZoneId ) );
+
         builder.Services.AddAuth( builder.Configuration );
         builder.Services.AddValidation();
         builder.Services.AddProblemDetails();

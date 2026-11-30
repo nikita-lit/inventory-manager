@@ -15,4 +15,7 @@
         </Project>
         <Project Path="src/IM.Client.Browser/IM.Client.Browser.csproj" />
     </Folder>
+    <Folder Name="/Tests/">
+        <Project Path="tests/IM.Api.Tests/IM.Api.Tests.csproj" />
+    </Folder>
 </Solution>
