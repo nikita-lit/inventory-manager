@@ -19,6 +19,19 @@ services:
       im.db:
         condition: service_healthy
 
+  im.worker:
+    image: im.worker
+    build:
+      context: .
+      dockerfile: src/IM.Worker/Dockerfile
+    environment:
+      Api__BaseUrl: "http://im.api:8000"
+      Api__Password: "${SERVICE_PASSWORD:?Set SERVICE_PASSWORD in .env}"
+      Shop__TimeZone: "${SHOP_TIME_ZONE:-Europe/Tallinn}"
+      Worker__RunAt: "${WORKER_RUN_AT:-02:00}"
+    depends_on:
+      - im.api
+
   im.db:
     image: postgres:18
     environment:

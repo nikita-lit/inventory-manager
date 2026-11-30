@@ -12,6 +12,7 @@
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio" />
         <ProjectReference Include="../../src/IM.Api/IM.Api.csproj" />
+        <ProjectReference Include="../../src/IM.Worker/IM.Worker.csproj" />
     </ItemGroup>
 
 </Project>
