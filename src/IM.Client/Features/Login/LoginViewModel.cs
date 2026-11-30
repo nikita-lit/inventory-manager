@@ -1,0 +1,41 @@
+using System;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using IM.Client.Api;
+using IM.Client.ViewModels;
+
+namespace IM.Client.Features.Login;
+
+public partial class LoginViewModel( ApiClient api, Action onLoggedIn ) : ViewModelBase
+{
+    [ObservableProperty]
+    public partial string Username { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string Password { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string? Error { get; set; }
+
+    [RelayCommand]
+    private async Task LoginAsync()
+    {
+        if ( string.IsNullOrWhiteSpace( Username ) || string.IsNullOrWhiteSpace( Password ) )
+        {
+            Error = "Enter your username and password.";
+            return;
+        }
+
+        Error = null;
+        try
+        {
+            await api.LoginAsync( Username.Trim(), Password );
+            onLoggedIn();
+        }
+        catch ( ApiException e )
+        {
+            Error = e.Message;
+        }
+    }
+}

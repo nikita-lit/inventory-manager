@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Login"
+             x:Class="IM.Client.Features.Login.LoginView"
+             x:DataType="vm:LoginViewModel">
+    <StackPanel MaxWidth="320" Margin="16" Spacing="12" VerticalAlignment="Center">
+        <TextBlock Classes="title" Text="Inventory Manager" />
+        <TextBox PlaceholderText="Username" Text="{Binding Username}" AutomationProperties.Name="Username" />
+        <TextBox PlaceholderText="Password" Text="{Binding Password}" AutomationProperties.Name="Password"
+                 PasswordChar="•" TextInputOptions.ContentType="Password" />
+        <TextBlock Classes="error" Text="{Binding Error}"
+                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Button Content="Log in" Classes="accent" IsDefault="True" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" Command="{Binding LoginCommand}" />
+    </StackPanel>
+</UserControl>
