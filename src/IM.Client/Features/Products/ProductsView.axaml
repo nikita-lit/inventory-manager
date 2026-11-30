@@ -8,10 +8,17 @@
             <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding LoadCommand}" />
             <TextBlock Classes="title" Text="Products" />
         </DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+            <TextBox PlaceholderText="Search by name or SKU" AutomationProperties.Name="Search"
+                     Text="{Binding Search, Delay=300}" />
+            <ComboBox Grid.Column="1" MaxWidth="160" AutomationProperties.Name="Category"
+                      ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                      DisplayMemberBinding="{Binding Name}" />
+        </Grid>
         <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
         <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                    IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock DockPanel.Dock="Top" Text="There are no products yet." IsVisible="{Binding IsEmpty}" />
+        <TextBlock DockPanel.Dock="Top" Text="No products found." IsVisible="{Binding IsEmpty}" />
         <ListBox ItemsSource="{Binding Items}">
             <ListBox.ItemTemplate>
                 <DataTemplate>
@@ -26,6 +33,8 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Price, StringFormat={}{0:0.00} €}" TextAlignment="Right" />
                             <TextBlock Text="{Binding Stock, StringFormat=Stock: {0}}" TextAlignment="Right" />
+                            <TextBlock Classes="error" TextAlignment="Right" IsVisible="{Binding IsBelowMinimum}"
+                                       Text="{Binding MinimumStock, StringFormat=Low stock (min {0})}" />
                         </StackPanel>
                     </Grid>
                 </DataTemplate>

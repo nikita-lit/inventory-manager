@@ -41,9 +41,15 @@ public class ApiClient
         _http.DefaultRequestHeaders.Authorization = null;
     }
 
-    public Task<List<Product>> GetProductsAsync()
+    public Task<List<Product>> GetProductsAsync( Guid? categoryId = null, string search = "" )
     {
-        return GetAsync( "api/products", ApiJsonContext.Default.ListProduct );
+        var path = $"api/products?category={categoryId}&search={Uri.EscapeDataString( search )}";
+        return GetAsync( path, ApiJsonContext.Default.ListProduct );
+    }
+
+    public Task<List<Category>> GetCategoriesAsync()
+    {
+        return GetAsync( "api/categories", ApiJsonContext.Default.ListCategory );
     }
 
     public Task<List<Supplier>> GetSuppliersAsync()
