@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IM.Api.Reports;
 
-public class ReportService( InventoryDbContext db, ProductService products )
+public class ReportService( InventoryDbContext db, ProductService products, TimeZoneInfo shopTimeZone )
 {
     // Saves current values; products restocked or deleted since the caller listed them are left out.
     public async Task<LowStockReportResponse> CreateLowStockAsync( LowStockReportRequest request,
@@ -56,5 +56,65 @@ public class ReportService( InventoryDbContext db, ProductService products )
             throw ApiException.NotFound( "Report not found." );
 
         return report;
+    }
+
+    public async Task<SalesReportResponse> GetSalesAsync( DateOnly from, DateOnly to, Guid? categoryId,
+        CancellationToken cancellationToken )
+    {
+        if ( from > to )
+            throw ApiException.BadRequest( "The start date must not be after the end date." );
+
+        if ( from.Year < 2000 || to.Year > 2100 )
+            throw ApiException.BadRequest( "The dates must be between the years 2000 and 2100." );
+
+        var start = StartOfDay( from );
+        var end = StartOfDay( to.AddDays( 1 ) );
+        var lines = db.OrderLines.Where( x => x.Order.CreatedAt >= start && x.Order.CreatedAt < end );
+
+        // The category at the time of sale, the product may have been moved since.
+        if ( categoryId is not null )
+            lines = lines.Where( x => x.CategoryId == categoryId );
+
+        var sales = await lines
+            .GroupBy( x => new
+            {
+                x.CategoryId,
+                CategoryName = x.Category.Name,
+                x.ProductId,
+                x.Product.Sku,
+                ProductName = x.Product.Name
+            } )
+            .Select( g => new
+            {
+                g.Key,
+                Quantity = g.Sum( x => (long)x.Quantity ),
+                Total = g.Sum( x => x.Quantity * x.UnitPrice )
+            } )
+            .OrderBy( x => x.Key.CategoryName )
+            .ThenBy( x => x.Key.ProductName )
+            .ToListAsync( cancellationToken );
+
+        var categories = new List<SalesCategoryResponse>();
+        foreach ( var category in sales.GroupBy( x => new { x.Key.CategoryId, x.Key.CategoryName } ) )
+        {
+            var soldProducts = category
+                .Select( x => new SalesProductResponse( x.Key.ProductId, x.Key.Sku, x.Key.ProductName, x.Quantity,
+                    x.Total ) )
+                .ToList();
+            categories.Add( new SalesCategoryResponse( category.Key.CategoryId, category.Key.CategoryName,
+                category.Sum( x => x.Quantity ), category.Sum( x => x.Total ), soldProducts ) );
+        }
+
+        return new SalesReportResponse( from, to, sales.Sum( x => x.Quantity ), sales.Sum( x => x.Total ),
+            categories );
+    }
+
+    // The shop's calendar day: orders are stored in UTC, which would put sales after midnight on the previous day.
+    private DateTimeOffset StartOfDay( DateOnly date )
+    {
+        var midnight = date.ToDateTime( TimeOnly.MinValue );
+
+        // Not ConvertTimeToUtc, it throws in zones where clocks go forward at midnight.
+        return new DateTimeOffset( midnight, shopTimeZone.GetUtcOffset( midnight ) ).ToUniversalTime();
     }
 }

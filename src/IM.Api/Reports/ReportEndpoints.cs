@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using IM.Api.Auth;
+using IM.Api.Categories;
 
 namespace IM.Api.Reports;
 
@@ -10,6 +11,15 @@ public record LowStockReportSummary( Guid Id, DateTimeOffset CreatedAt, int Item
 public record LowStockReportResponse( Guid Id, DateTimeOffset CreatedAt, List<LowStockReportItemResponse> Items );
 
 public record LowStockReportItemResponse( string Sku, string ProductName, long Stock, int MinimumStock );
+
+// From and To are whole days, both included.
+public record SalesReportResponse( DateOnly From, DateOnly To, long Quantity, decimal Total,
+    List<SalesCategoryResponse> Categories );
+
+public record SalesCategoryResponse( Guid CategoryId, string CategoryName, long Quantity, decimal Total,
+    List<SalesProductResponse> Products );
+
+public record SalesProductResponse( Guid ProductId, string Sku, string ProductName, long Quantity, decimal Total );
 
 public static class ReportEndpoints
 {
@@ -30,6 +40,18 @@ public static class ReportEndpoints
             .Produces<LowStockReportResponse>()
             .ProducesProblem( StatusCodes.Status404NotFound )
             .RequireAuthorization( Policies.Admin );
+
+        app.MapGet( "/api/reports/sales", GetSales )
+            .Produces<SalesReportResponse>()
+            .ProducesProblem( StatusCodes.Status400BadRequest )
+            .RequireAuthorization( Policies.Admin );
+    }
+
+    private static async Task<IResult> GetSales( DateOnly from, DateOnly to, string? category,
+        ReportService service, CancellationToken cancellationToken )
+    {
+        var categoryId = CategoryFilter.Parse( category );
+        return Results.Ok( await service.GetSalesAsync( from, to, categoryId, cancellationToken ) );
     }
 
     private static async Task<IResult> CreateLowStock( LowStockReportRequest request, ReportService service,
