@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
@@ -7,7 +8,7 @@ using IM.Client.ViewModels;
 
 namespace IM.Client.Features.Products;
 
-public partial class ProductsViewModel( ApiClient api ) : ListViewModel<Product>
+public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit ) : ListViewModel<Product>( edit )
 {
     private static readonly Category AllCategories = new( null, "All categories" );
 

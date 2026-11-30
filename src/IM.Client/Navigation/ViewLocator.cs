@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using IM.Client.Features.Categories;
 using IM.Client.Features.Login;
 using IM.Client.Features.Main;
 using IM.Client.Features.Orders;
@@ -21,6 +22,10 @@ public class ViewLocator : IDataTemplate
             LoginViewModel => new LoginView(),
             ProductsViewModel => new ProductsView(),
             SuppliersViewModel => new SuppliersView(),
+            CategoriesViewModel => new CategoriesView(),
+            ProductEditorViewModel => new ProductEditorView(),
+            CategoryEditorViewModel => new CategoryEditorView(),
+            SupplierEditorViewModel => new SupplierEditorView(),
             StockViewModel => new StockView(),
             OrderViewModel => new OrderView(),
             _ => new TextBlock { Text = "View not found: " + data.GetType().Name }

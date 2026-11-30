@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,7 +7,14 @@ using IM.Client.Api;
 
 namespace IM.Client.ViewModels;
 
-public abstract partial class ListViewModel<T> : ViewModelBase
+public interface IListViewModel
+{
+    IAsyncRelayCommand LoadCommand { get; }
+}
+
+// Edit opens the editor, with null for a new record; users who may not edit get no editor.
+public abstract partial class ListViewModel<T>( Action<T?>? edit ) : ViewModelBase, IListViewModel
+    where T : class
 {
     private int _lastRequest;
 
@@ -19,7 +27,21 @@ public abstract partial class ListViewModel<T> : ViewModelBase
     [ObservableProperty]
     public partial string? Error { get; set; }
 
+    public bool CanEdit => edit is not null;
+
     protected abstract Task<List<T>> FetchAsync();
+
+    [RelayCommand]
+    private void Add()
+    {
+        edit?.Invoke( null );
+    }
+
+    [RelayCommand]
+    private void Edit( T item )
+    {
+        edit?.Invoke( item );
+    }
 
     [RelayCommand]
     private async Task LoadAsync()

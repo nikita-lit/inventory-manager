@@ -6,10 +6,10 @@ namespace IM.Client.Api;
 
 public record LoginRequest( string Username, string Password );
 
-public record LoginResponse( string Token );
+public record LoginResponse( string Token, string Role );
 
-public record Product( Guid Id, string Sku, string Name, decimal Price, int MinimumStock, string CategoryName,
-    string SupplierName, long Stock, bool IsBelowMinimum )
+public record Product( Guid Id, string Sku, string Name, decimal Price, int MinimumStock, Guid CategoryId,
+    string CategoryName, Guid SupplierId, string SupplierName, long Stock, uint Version, bool IsBelowMinimum )
 {
     public string Label => $"{Name} ({Sku}), stock: {Stock}";
 }
@@ -18,6 +18,14 @@ public record Product( Guid Id, string Sku, string Name, decimal Price, int Mini
 public record Category( Guid? Id, string Name );
 
 public record Supplier( Guid Id, string Name, string? Email, string? Phone );
+
+// Version is ignored by the API when creating a product.
+public record ProductRequest( string Sku, string Name, decimal Price, int MinimumStock, Guid CategoryId,
+    Guid SupplierId, uint Version );
+
+public record CategoryRequest( string Name );
+
+public record SupplierRequest( string Name, string? Email, string? Phone );
 
 public record StockMovementRequest( Guid ProductId, string Direction, int Quantity, string? Reason );
 
@@ -39,6 +47,9 @@ public record ProblemResponse( string? Detail, Dictionary<string, string[]>? Err
 [JsonSerializable( typeof( List<Product> ) )]
 [JsonSerializable( typeof( List<Supplier> ) )]
 [JsonSerializable( typeof( List<Category> ) )]
+[JsonSerializable( typeof( ProductRequest ) )]
+[JsonSerializable( typeof( CategoryRequest ) )]
+[JsonSerializable( typeof( SupplierRequest ) )]
 [JsonSerializable( typeof( StockMovementRequest ) )]
 [JsonSerializable( typeof( StockMovementResponse ) )]
 [JsonSerializable( typeof( OrderRequest ) )]

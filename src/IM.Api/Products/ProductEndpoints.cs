@@ -7,7 +7,7 @@ namespace IM.Api.Products;
 public record ProductRequest(
     [Required, MaxLength( 50 )] string Sku,
     [Required, MaxLength( 200 )] string Name,
-    [Range( 0, 1_000_000_000 )] decimal Price,
+    [Range( 0.0, 1_000_000_000.0 )] decimal Price,
     [Range( 0, int.MaxValue )] int MinimumStock,
     Guid CategoryId,
     Guid SupplierId );

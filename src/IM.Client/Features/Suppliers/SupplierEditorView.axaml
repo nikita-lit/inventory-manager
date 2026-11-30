@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Suppliers"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Suppliers.SupplierEditorView"
+             x:DataType="vm:SupplierEditorViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
+            <StackPanel.IsEnabled>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="!SaveCommand.IsRunning" />
+                    <Binding Path="!DeleteCommand.IsRunning" />
+                </MultiBinding>
+            </StackPanel.IsEnabled>
+            <TextBlock Classes="title" Text="{Binding Title}" />
+            <Label Content="Name" Target="NameBox" />
+            <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+            <Label Content="Email (optional)" Target="EmailBox" />
+            <TextBox x:Name="EmailBox" MaxLength="254" Text="{Binding Email}" />
+            <Label Content="Phone (optional)" Target="PhoneBox" />
+            <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
+            <controls:EditorActions Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

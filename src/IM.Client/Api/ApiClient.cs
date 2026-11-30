@@ -15,13 +15,21 @@ public class ApiClient
 {
     private const string Unreachable = "Cannot reach the server.";
 
+    // The connection may break after the server has already saved the data.
+    private const string MaybeSaved = $"{Unreachable} Check whether the change was saved before trying again.";
+
     private readonly HttpClient _http = new()
     {
         BaseAddress = GetBaseAddress(),
         Timeout = TimeSpan.FromSeconds( 15 )
     };
 
+    private string? _role;
+
     public event Action? SessionExpired;
+
+    public bool IsAdmin => _role == "Admin";
+    public bool IsStaff => IsAdmin || _role == "WarehouseWorker";
 
     public async Task LoginAsync( string username, string password )
     {
@@ -37,17 +45,24 @@ public class ApiClient
 
         var login = await ReadAsync( response, ApiJsonContext.Default.LoginResponse );
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue( "Bearer", login.Token );
+        _role = login.Role;
     }
 
     public void Logout()
     {
         _http.DefaultRequestHeaders.Authorization = null;
+        _role = null;
     }
 
     public Task<List<Product>> GetProductsAsync( Guid? categoryId = null, string search = "" )
     {
         var path = $"api/products?category={categoryId}&search={Uri.EscapeDataString( search )}";
         return GetAsync( path, ApiJsonContext.Default.ListProduct );
+    }
+
+    public Task<Product> GetProductAsync( Guid id )
+    {
+        return GetAsync( $"api/products/{id}", ApiJsonContext.Default.Product );
     }
 
     public Task<List<Category>> GetCategoriesAsync()
@@ -58,6 +73,39 @@ public class ApiClient
     public Task<List<Supplier>> GetSuppliersAsync()
     {
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
+    }
+
+    // A null ID creates a new record.
+    public Task SaveProductAsync( Guid? id, ProductRequest product )
+    {
+        return SaveAsync( "api/products", id, JsonContent.Create( product, ApiJsonContext.Default.ProductRequest ) );
+    }
+
+    public Task SaveCategoryAsync( Guid? id, CategoryRequest category )
+    {
+        return SaveAsync( "api/categories", id,
+            JsonContent.Create( category, ApiJsonContext.Default.CategoryRequest ) );
+    }
+
+    public Task SaveSupplierAsync( Guid? id, SupplierRequest supplier )
+    {
+        return SaveAsync( "api/suppliers", id,
+            JsonContent.Create( supplier, ApiJsonContext.Default.SupplierRequest ) );
+    }
+
+    public Task DeleteProductAsync( Guid id )
+    {
+        return DeleteAsync( $"api/products/{id}" );
+    }
+
+    public Task DeleteCategoryAsync( Guid id )
+    {
+        return DeleteAsync( $"api/categories/{id}" );
+    }
+
+    public Task DeleteSupplierAsync( Guid id )
+    {
+        return DeleteAsync( $"api/suppliers/{id}" );
     }
 
     public Task<StockMovementResponse> CreateMovementAsync( StockMovementRequest movement )
@@ -72,32 +120,56 @@ public class ApiClient
         return PostAsync( "api/orders", content, ApiJsonContext.Default.OrderResponse );
     }
 
-    private Task<T> GetAsync<T>( string path, JsonTypeInfo<T> type )
+    private async Task<T> GetAsync<T>( string path, JsonTypeInfo<T> type )
     {
-        return SendAuthorizedAsync( new HttpRequestMessage( HttpMethod.Get, path ), type, Unreachable );
+        using var response = await SendAuthorizedAsync( HttpMethod.Get, path, null, Unreachable );
+        return await ReadAsync( response, type );
     }
 
-    private Task<T> PostAsync<T>( string path, HttpContent content, JsonTypeInfo<T> type )
+    private async Task<T> PostAsync<T>( string path, HttpContent content, JsonTypeInfo<T> type )
     {
-        // The connection may break after the server has already saved the data.
-        return SendAuthorizedAsync( new HttpRequestMessage( HttpMethod.Post, path ) { Content = content }, type,
-            $"{Unreachable} Check whether the change was saved before trying again." );
+        using var response = await SendAuthorizedAsync( HttpMethod.Post, path, content, MaybeSaved );
+        return await ReadAsync( response, type );
     }
 
-    private async Task<T> SendAuthorizedAsync<T>( HttpRequestMessage request, JsonTypeInfo<T> type,
-        string unreachableMessage )
+    private async Task SaveAsync( string path, Guid? id, HttpContent content )
     {
-        using var response = await SendAsync( request, unreachableMessage );
-        if ( response.StatusCode == HttpStatusCode.Unauthorized )
+        var method = HttpMethod.Post;
+        if ( id is not null )
         {
-            SessionExpired?.Invoke();
-            throw new ApiException( "Your session has expired." );
+            method = HttpMethod.Put;
+            path = $"{path}/{id}";
         }
 
-        if ( response.StatusCode == HttpStatusCode.Forbidden )
-            throw new ApiException( "You do not have permission to do this." );
+        using var response = await SendAuthorizedAsync( method, path, content, MaybeSaved );
+    }
 
-        return await ReadAsync( response, type );
+    private async Task DeleteAsync( string path )
+    {
+        using var response = await SendAuthorizedAsync( HttpMethod.Delete, path, null, MaybeSaved );
+    }
+
+    private async Task<HttpResponseMessage> SendAuthorizedAsync( HttpMethod method, string path,
+        HttpContent? content, string unreachableMessage )
+    {
+        var request = new HttpRequestMessage( method, path ) { Content = content };
+        var response = await SendAsync( request, unreachableMessage );
+        if ( response.IsSuccessStatusCode )
+            return response;
+
+        using ( response )
+        {
+            if ( response.StatusCode == HttpStatusCode.Unauthorized )
+            {
+                SessionExpired?.Invoke();
+                throw new ApiException( "Your session has expired." );
+            }
+
+            if ( response.StatusCode == HttpStatusCode.Forbidden )
+                throw new ApiException( "You do not have permission to do this." );
+
+            throw new ApiException( await ReadErrorAsync( response ) );
+        }
     }
 
     private async Task<HttpResponseMessage> SendAsync( HttpRequestMessage request, string unreachableMessage )
