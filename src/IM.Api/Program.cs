@@ -4,6 +4,7 @@ using IM.Api.Categories;
 using IM.Api.Errors;
 using IM.Api.Orders;
 using IM.Api.Products;
+using IM.Api.Reports;
 using IM.Api.Stock;
 using IM.Api.Suppliers;
 using IM.Data;
@@ -44,6 +45,7 @@ public class Program
         builder.Services.AddScoped<ProductService>();
         builder.Services.AddScoped<StockService>();
         builder.Services.AddScoped<OrderService>();
+        builder.Services.AddScoped<ReportService>();
 
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
@@ -80,6 +82,7 @@ public class Program
         app.MapProductEndpoints();
         app.MapStockEndpoints();
         app.MapOrderEndpoints();
+        app.MapReportEndpoints();
 
         app.Run();
     }

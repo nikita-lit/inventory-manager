@@ -40,6 +40,13 @@ public class ProductService( InventoryDbContext db )
         return products.OrderBy( x => x.Name ).Select( ToResponse ).ToListAsync( cancellationToken );
     }
 
+    // shortcut: filters in memory to keep one stock formula, move to SQL when the catalog gets large.
+    public async Task<List<ProductResponse>> GetLowStockAsync( CancellationToken cancellationToken )
+    {
+        var products = await GetAllAsync( null, null, cancellationToken );
+        return products.Where( x => x.IsBelowMinimum ).ToList();
+    }
+
     // Locks the products until the transaction ends, so parallel requests cannot spend the same stock.
     // The fixed order prevents deadlocks between orders that share products.
     public Task LockAsync( Guid[] ids, CancellationToken cancellationToken )

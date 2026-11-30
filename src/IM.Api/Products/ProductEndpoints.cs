@@ -43,6 +43,9 @@ public static class ProductEndpoints
             .Produces<List<ProductResponse>>()
             .ProducesProblem( StatusCodes.Status400BadRequest );
 
+        group.MapGet( "/low-stock", GetLowStock )
+            .Produces<List<ProductResponse>>();
+
         group.MapGet( "/{id:guid}", Get )
             .Produces<ProductResponse>()
             .ProducesProblem( StatusCodes.Status404NotFound );
@@ -82,6 +85,11 @@ public static class ProductEndpoints
             throw ApiException.BadRequest( "Category must be a valid ID." );
 
         return id;
+    }
+
+    private static async Task<IResult> GetLowStock( ProductService service, CancellationToken cancellationToken )
+    {
+        return Results.Ok( await service.GetLowStockAsync( cancellationToken ) );
     }
 
     private static async Task<IResult> Get( Guid id, ProductService service, CancellationToken cancellationToken )
