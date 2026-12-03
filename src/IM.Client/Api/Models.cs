@@ -42,6 +42,20 @@ public record OrderLineRequest( Guid ProductId, int Quantity );
 
 public record OrderResponse( decimal Total );
 
+public record SalesReport( DateOnly From, DateOnly To, long Quantity, decimal Total,
+    List<SalesCategory> Categories );
+
+public record SalesCategory( Guid CategoryId, string CategoryName, long Quantity, decimal Total,
+    List<SalesProduct> Products );
+
+public record SalesProduct( Guid ProductId, string Sku, string ProductName, long Quantity, decimal Total );
+
+public record LowStockReportSummary( Guid Id, DateTimeOffset CreatedAt, int ItemCount );
+
+public record LowStockReport( Guid Id, DateTimeOffset CreatedAt, List<LowStockReportItem> Items );
+
+public record LowStockReportItem( string Sku, string ProductName, long Stock, int MinimumStock );
+
 public record StockChanged( Guid ProductId, long Quantity );
 
 // Error body of the API: Detail for business errors, Errors for invalid fields.
@@ -63,4 +77,7 @@ public record ProblemResponse( string? Detail, Dictionary<string, string[]>? Err
 [JsonSerializable( typeof( OrderResponse ) )]
 [JsonSerializable( typeof( ProblemResponse ) )]
 [JsonSerializable( typeof( StockChanged ) )]
+[JsonSerializable( typeof( SalesReport ) )]
+[JsonSerializable( typeof( List<LowStockReportSummary> ) )]
+[JsonSerializable( typeof( LowStockReport ) )]
 public partial class ApiJsonContext : JsonSerializerContext { }

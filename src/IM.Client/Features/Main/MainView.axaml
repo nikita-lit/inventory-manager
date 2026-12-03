@@ -19,13 +19,15 @@
                 <Button Content="Products" Classes.accent="{Binding IsProducts}"
                         Command="{Binding ShowProductsCommand}" />
                 <Button Content="Categories" Classes.accent="{Binding IsCategories}"
-                        IsVisible="{Binding CanManageCategories}" Command="{Binding ShowCategoriesCommand}" />
+                        IsVisible="{Binding IsAdmin}" Command="{Binding ShowCategoriesCommand}" />
                 <Button Content="Suppliers" Classes.accent="{Binding IsSuppliers}"
                         Command="{Binding ShowSuppliersCommand}" />
                 <Button Content="Stock" Classes.accent="{Binding IsStock}"
                         IsVisible="{Binding CanMoveStock}" Command="{Binding ShowStockCommand}" />
                 <Button Content="Order" Classes.accent="{Binding IsOrder}"
                         IsVisible="{Binding CanMoveStock}" Command="{Binding ShowOrderCommand}" />
+                <Button Content="Reports" Classes.accent="{Binding IsReports}"
+                        IsVisible="{Binding IsAdmin}" Command="{Binding ShowReportsCommand}" />
             </WrapPanel>
         </DockPanel>
         <ContentControl Content="{Binding CurrentPage}" />

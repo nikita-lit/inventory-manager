@@ -91,6 +91,22 @@ public class ApiClient
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
     }
 
+    public Task<SalesReport> GetSalesReportAsync( DateOnly from, DateOnly to, Guid? categoryId )
+    {
+        var path = $"api/reports/sales?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&category={categoryId}";
+        return GetAsync( path, ApiJsonContext.Default.SalesReport );
+    }
+
+    public Task<List<LowStockReportSummary>> GetLowStockReportsAsync()
+    {
+        return GetAsync( "api/reports/low-stock", ApiJsonContext.Default.ListLowStockReportSummary );
+    }
+
+    public Task<LowStockReport> GetLowStockReportAsync( Guid id )
+    {
+        return GetAsync( $"api/reports/low-stock/{id}", ApiJsonContext.Default.LowStockReport );
+    }
+
     // A null ID creates a new record.
     public Task SaveProductAsync( Guid? id, ProductRequest product )
     {

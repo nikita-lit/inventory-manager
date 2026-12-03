@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Reports"
+             x:Class="IM.Client.Features.Reports.LowStockReportsView"
+             x:DataType="vm:LowStockReportsViewModel">
+    <ScrollViewer>
+        <StackPanel Spacing="12" Margin="0,8,0,0">
+            <Button Content="Refresh" Command="{Binding LoadCommand}" />
+            <TextBlock Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Text="There are no reports yet. They are made every night."
+                       TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" />
+            <ListBox ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" MaxHeight="240"
+                     AutomationProperties.Name="Reports">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock>
+                            <Run Text="{Binding CreatedAt.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                            <Run Text="{Binding ItemCount, StringFormat=· {0} products}" />
+                        </TextBlock>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Text="All products were above the minimum."
+                       IsVisible="{Binding IsReportEmpty}" />
+            <ItemsControl ItemsSource="{Binding Report.Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,4">
+                            <StackPanel>
+                                <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Classes="secondary" Text="{Binding Sku}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Stock, StringFormat=Stock: {0}}" TextAlignment="Right" />
+                                <TextBlock Classes="secondary" TextAlignment="Right"
+                                           Text="{Binding MinimumStock, StringFormat=Minimum: {0}}" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

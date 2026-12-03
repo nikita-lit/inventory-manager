@@ -5,6 +5,7 @@ using IM.Client.Features.Login;
 using IM.Client.Features.Main;
 using IM.Client.Features.Orders;
 using IM.Client.Features.Products;
+using IM.Client.Features.Reports;
 using IM.Client.Features.Stock;
 using IM.Client.Features.Suppliers;
 using IM.Client.ViewModels;
@@ -26,6 +27,9 @@ public class ViewLocator : IDataTemplate
             ProductEditorViewModel => new ProductEditorView(),
             CategoryEditorViewModel => new CategoryEditorView(),
             SupplierEditorViewModel => new SupplierEditorView(),
+            ReportsViewModel => new ReportsView(),
+            SalesReportViewModel => new SalesReportView(),
+            LowStockReportsViewModel => new LowStockReportsView(),
             StockViewModel => new StockView(),
             OrderViewModel => new OrderView(),
             _ => new TextBlock { Text = "View not found: " + data.GetType().Name }

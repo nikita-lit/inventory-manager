@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Reports"
+             x:Class="IM.Client.Features.Reports.ReportsView"
+             x:DataType="vm:ReportsViewModel">
+    <TabControl Margin="16,8,16,16">
+        <TabItem Header="Sales" Content="{Binding Sales}" />
+        <TabItem Header="Low stock" Content="{Binding LowStock}" />
+    </TabControl>
+</UserControl>

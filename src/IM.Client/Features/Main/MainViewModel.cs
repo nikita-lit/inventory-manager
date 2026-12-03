@@ -6,6 +6,7 @@ using IM.Client.Features.Categories;
 using IM.Client.Features.Login;
 using IM.Client.Features.Orders;
 using IM.Client.Features.Products;
+using IM.Client.Features.Reports;
 using IM.Client.Features.Stock;
 using IM.Client.Features.Suppliers;
 using IM.Client.ViewModels;
@@ -27,7 +28,8 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor( nameof( IsSuppliers ) )]
     [NotifyPropertyChangedFor( nameof( IsStock ) )]
     [NotifyPropertyChangedFor( nameof( IsOrder ) )]
-    [NotifyPropertyChangedFor( nameof( CanManageCategories ) )]
+    [NotifyPropertyChangedFor( nameof( IsReports ) )]
+    [NotifyPropertyChangedFor( nameof( IsAdmin ) )]
     [NotifyPropertyChangedFor( nameof( CanMoveStock ) )]
     public partial ViewModelBase CurrentPage { get; set; }
 
@@ -37,9 +39,10 @@ public partial class MainViewModel : ViewModelBase
     public bool IsSuppliers => CurrentPage is SuppliersViewModel or SupplierEditorViewModel;
     public bool IsStock => CurrentPage is StockViewModel;
     public bool IsOrder => CurrentPage is OrderViewModel;
+    public bool IsReports => CurrentPage is ReportsViewModel;
 
     // Only hide the pages, the API enforces the permission.
-    public bool CanManageCategories => _api.IsAdmin;
+    public bool IsAdmin => _api.IsAdmin;
     public bool CanMoveStock => _api.IsStaff;
 
     public MainViewModel()
@@ -89,6 +92,15 @@ public partial class MainViewModel : ViewModelBase
         _order ??= new OrderViewModel( _api );
         CurrentPage = _order;
         _order.LoadCommand.Execute( null );
+    }
+
+    [RelayCommand]
+    private void ShowReports()
+    {
+        var page = new ReportsViewModel( _api );
+        CurrentPage = page;
+        page.Sales.LoadCommand.Execute( null );
+        page.LowStock.LoadCommand.Execute( null );
     }
 
     [RelayCommand]

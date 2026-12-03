@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Reports"
+             x:Class="IM.Client.Features.Reports.SalesReportView"
+             x:DataType="vm:SalesReportViewModel">
+    <ScrollViewer>
+        <StackPanel Spacing="12" Margin="0,8,0,0">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <CalendarDatePicker SelectedDate="{Binding From}" PlaceholderText="From"
+                                    AutomationProperties.Name="From" />
+                <CalendarDatePicker SelectedDate="{Binding To}" PlaceholderText="To"
+                                    AutomationProperties.Name="To" />
+                <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                          DisplayMemberBinding="{Binding Name}" AutomationProperties.Name="Category" />
+                <Button Content="Show" Classes="accent" Command="{Binding LoadCommand}" />
+            </WrapPanel>
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
+            <TextBlock Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Text="No sales in this period." IsVisible="{Binding IsEmpty}" />
+            <TextBlock FontWeight="SemiBold" IsVisible="{Binding Report, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Run Text="{Binding Report.Quantity, StringFormat=Total: {0} pcs, }" />
+                <Run Text="{Binding Report.Total, StringFormat={}{0:0.00} €}" />
+            </TextBlock>
+            <ItemsControl ItemsSource="{Binding Report.Categories}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,8,0,0" Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+                                <TextBlock Text="{Binding CategoryName}" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="1" FontWeight="SemiBold"
+                                           Text="{Binding Quantity, StringFormat={}{0} pcs}" />
+                                <TextBlock Grid.Column="2" FontWeight="SemiBold"
+                                           Text="{Binding Total, StringFormat={}{0:0.00} €}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Products}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16"
+                                              Margin="12,0,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding ProductName}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="secondary" Text="{Binding Sku}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Quantity, StringFormat={}{0} pcs}" />
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding Total, StringFormat={}{0:0.00} €}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
