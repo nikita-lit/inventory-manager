@@ -12,6 +12,11 @@ public record Product( Guid Id, string Sku, string Name, decimal Price, int Mini
     string CategoryName, Guid SupplierId, string SupplierName, long Stock, uint Version, bool IsBelowMinimum )
 {
     public string Label => $"{Name} ({Sku}), stock: {Stock}";
+
+    public Product WithStock( long stock )
+    {
+        return this with { Stock = stock, IsBelowMinimum = stock < MinimumStock };
+    }
 }
 
 // The "All categories" filter option has no ID.
@@ -37,6 +42,8 @@ public record OrderLineRequest( Guid ProductId, int Quantity );
 
 public record OrderResponse( decimal Total );
 
+public record StockChanged( Guid ProductId, long Quantity );
+
 // Error body of the API: Detail for business errors, Errors for invalid fields.
 public record ProblemResponse( string? Detail, Dictionary<string, string[]>? Errors );
 
@@ -55,4 +62,5 @@ public record ProblemResponse( string? Detail, Dictionary<string, string[]>? Err
 [JsonSerializable( typeof( OrderRequest ) )]
 [JsonSerializable( typeof( OrderResponse ) )]
 [JsonSerializable( typeof( ProblemResponse ) )]
+[JsonSerializable( typeof( StockChanged ) )]
 public partial class ApiJsonContext : JsonSerializerContext { }

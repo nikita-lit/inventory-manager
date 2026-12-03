@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -19,7 +20,7 @@ public abstract partial class ListViewModel<T>( Action<T?>? edit ) : ViewModelBa
     private int _lastRequest;
 
     [ObservableProperty]
-    public partial List<T> Items { get; set; } = [];
+    public partial ObservableCollection<T> Items { get; set; } = [];
 
     [ObservableProperty]
     public partial bool IsEmpty { get; set; }
@@ -56,7 +57,7 @@ public abstract partial class ListViewModel<T>( Action<T?>? edit ) : ViewModelBa
             if ( request != _lastRequest )
                 return;
 
-            Items = items;
+            Items = new ObservableCollection<T>( items );
             IsEmpty = Items.Count == 0;
         }
         catch ( ApiException e )

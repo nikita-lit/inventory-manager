@@ -8,7 +8,7 @@ using IM.Client.ViewModels;
 
 namespace IM.Client.Features.Products;
 
-public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit ) : ListViewModel<Product>( edit )
+public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit ) : ListViewModel<Product>( edit ), IStockPage
 {
     private static readonly Category AllCategories = new( null, "All categories" );
 
@@ -26,6 +26,21 @@ public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit ) 
     }
 
     partial void OnSelectedCategoryChanged( Category? value )
+    {
+        LoadCommand.Execute( null );
+    }
+
+    public void ApplyStock( StockChanged change )
+    {
+        for ( var i = 0; i < Items.Count; i++ )
+        {
+            // Replacing one item keeps the scroll position, unlike replacing the list.
+            if ( Items[i].Id == change.ProductId )
+                Items[i] = Items[i].WithStock( change.Quantity );
+        }
+    }
+
+    public void ReloadStock()
     {
         LoadCommand.Execute( null );
     }

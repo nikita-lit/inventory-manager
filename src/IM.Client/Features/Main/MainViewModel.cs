@@ -15,6 +15,7 @@ namespace IM.Client.Features.Main;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly ApiClient _api = new();
+    private readonly StockUpdates _stock;
 
     // Kept between pages, so looking up a product does not lose an unfinished order.
     private OrderViewModel? _order;
@@ -43,8 +44,11 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        _stock = new StockUpdates( _api );
+        _stock.Changed += OnStockChanged;
+        _stock.Reconnected += OnStockReconnected;
         _api.SessionExpired += OnSessionExpired;
-        CurrentPage = new LoginViewModel( _api, ShowProducts );
+        CurrentPage = new LoginViewModel( _api, OnLoggedIn );
     }
 
     [RelayCommand]
@@ -91,6 +95,24 @@ public partial class MainViewModel : ViewModelBase
     private void Logout()
     {
         ShowLogin( null );
+    }
+
+    private void OnLoggedIn()
+    {
+        _stock.Start();
+        ShowProducts();
+    }
+
+    private void OnStockChanged( StockChanged change )
+    {
+        if ( CurrentPage is IStockPage page )
+            page.ApplyStock( change );
+    }
+
+    private void OnStockReconnected()
+    {
+        if ( CurrentPage is IStockPage page )
+            page.ReloadStock();
     }
 
     // Only hides the buttons, the API enforces the permission.
@@ -144,8 +166,9 @@ public partial class MainViewModel : ViewModelBase
 
     private void ShowLogin( string? message )
     {
+        _stock.Stop();
         _api.Logout();
         _order = null;
-        CurrentPage = new LoginViewModel( _api, ShowProducts ) { Error = message };
+        CurrentPage = new LoginViewModel( _api, OnLoggedIn ) { Error = message };
     }
 }

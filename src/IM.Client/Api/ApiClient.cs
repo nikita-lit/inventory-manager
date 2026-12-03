@@ -48,6 +48,22 @@ public class ApiClient
         _role = login.Role;
     }
 
+    public Uri GetStockSocketUri()
+    {
+        var token = _http.DefaultRequestHeaders.Authorization?.Parameter
+            ?? throw new InvalidOperationException( "Log in first." );
+        var uri = new UriBuilder( _http.BaseAddress! )
+        {
+            Scheme = "ws",
+            Path = "ws/stock",
+            Query = $"access_token={Uri.EscapeDataString( token )}"
+        };
+        if ( _http.BaseAddress!.Scheme == Uri.UriSchemeHttps )
+            uri.Scheme = "wss";
+
+        return uri.Uri;
+    }
+
     public void Logout()
     {
         _http.DefaultRequestHeaders.Authorization = null;

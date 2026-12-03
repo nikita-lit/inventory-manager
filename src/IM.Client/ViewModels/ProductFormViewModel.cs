@@ -8,7 +8,7 @@ using IM.Client.Api;
 namespace IM.Client.ViewModels;
 
 // Base of the pages where the user picks a product and a quantity.
-public abstract partial class ProductFormViewModel( ApiClient api ) : ViewModelBase
+public abstract partial class ProductFormViewModel( ApiClient api ) : ViewModelBase, IStockPage
 {
     protected ApiClient Api { get; } = api;
 
@@ -35,20 +35,44 @@ public abstract partial class ProductFormViewModel( ApiClient api ) : ViewModelB
         await ReloadProductsAsync();
     }
 
+    public void ApplyStock( StockChanged change )
+    {
+        var products = new List<Product>();
+        foreach ( var product in Products )
+        {
+            if ( product.Id == change.ProductId )
+                products.Add( product.WithStock( change.Quantity ) );
+            else
+                products.Add( product );
+        }
+
+        Show( products );
+    }
+
+    public void ReloadStock()
+    {
+        _ = ReloadProductsAsync();
+    }
+
     protected async Task ReloadProductsAsync()
     {
         try
         {
-            var products = await Api.GetProductsAsync();
-            var selectedId = SelectedProduct?.Id;
-            Products = products;
-            SelectedProduct = products.FirstOrDefault( x => x.Id == selectedId );
+            Show( await Api.GetProductsAsync() );
         }
         catch ( ApiException e )
         {
             // Do not hide the error of the action that caused the reload.
             Error ??= e.Message;
         }
+    }
+
+    // Keeps the chosen product selected with its new values.
+    private void Show( List<Product> products )
+    {
+        var selectedId = SelectedProduct?.Id;
+        Products = products;
+        SelectedProduct = products.FirstOrDefault( x => x.Id == selectedId );
     }
 
     protected void ClearMessages()
