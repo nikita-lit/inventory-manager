@@ -5,33 +5,49 @@
              xmlns:vm="using:IM.Client.Features.Main"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="IM.Client.Features.Main.MainView"
-             x:DataType="vm:MainViewModel">
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource PageBackground}">
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,0" IsVisible="{Binding IsLoggedIn}">
-            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="Log out" Command="{Binding LogoutCommand}" />
-            <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <Button Content="Products" Classes.accent="{Binding IsProducts}"
-                        Command="{Binding ShowProductsCommand}" />
-                <Button Content="Categories" Classes.accent="{Binding IsCategories}"
-                        IsVisible="{Binding IsAdmin}" Command="{Binding ShowCategoriesCommand}" />
-                <Button Content="Suppliers" Classes.accent="{Binding IsSuppliers}"
-                        Command="{Binding ShowSuppliersCommand}" />
-                <Button Content="Stock" Classes.accent="{Binding IsStock}"
-                        IsVisible="{Binding CanMoveStock}" Command="{Binding ShowStockCommand}" />
-                <Button Content="Order" Classes.accent="{Binding IsOrder}"
-                        IsVisible="{Binding CanMoveStock}" Command="{Binding ShowOrderCommand}" />
-                <Button Content="Reports" Classes.accent="{Binding IsReports}"
-                        IsVisible="{Binding IsAdmin}" Command="{Binding ShowReportsCommand}" />
-                <Button Content="Accounts" Classes.accent="{Binding IsAccounts}"
-                        IsVisible="{Binding IsAdmin}" Command="{Binding ShowAccountsCommand}" />
-            </WrapPanel>
+    <!-- MainView.axaml.cs switches between a fixed pane on wide screens and a menu button on narrow ones. -->
+    <SplitView x:Name="Shell" OpenPaneLength="232" PaneBackground="{DynamicResource PaneBackground}">
+        <SplitView.Pane>
+            <DockPanel x:Name="Menu" Margin="12,16">
+                <TextBlock DockPanel.Dock="Top" Text="Inventory Manager" FontSize="18" FontWeight="SemiBold"
+                           Margin="12,0,12,16" />
+                <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+                    <TextBlock Classes="secondary" Text="{Binding UserLabel}" Margin="12,0" TextWrapping="Wrap" />
+                    <Button Classes="nav" Content="Log out" Command="{Binding LogoutCommand}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <Button Classes="nav" Classes.active="{Binding IsProducts}" Content="Products"
+                            Command="{Binding ShowProductsCommand}" />
+                    <Button Classes="nav" Classes.active="{Binding IsCategories}" Content="Categories"
+                            IsVisible="{Binding IsAdmin}" Command="{Binding ShowCategoriesCommand}" />
+                    <Button Classes="nav" Classes.active="{Binding IsSuppliers}" Content="Suppliers"
+                            Command="{Binding ShowSuppliersCommand}" />
+                    <Button Classes="nav" Classes.active="{Binding IsStock}" Content="Stock"
+                            IsVisible="{Binding CanMoveStock}" Command="{Binding ShowStockCommand}" />
+                    <Button Classes="nav" Classes.active="{Binding IsOrder}" Content="Order"
+                            IsVisible="{Binding CanMoveStock}" Command="{Binding ShowOrderCommand}" />
+                    <Button Classes="nav" Classes.active="{Binding IsReports}" Content="Reports"
+                            IsVisible="{Binding IsAdmin}" Command="{Binding ShowReportsCommand}" />
+                    <Button Classes="nav" Classes.active="{Binding IsAccounts}" Content="Accounts"
+                            IsVisible="{Binding IsAdmin}" Command="{Binding ShowAccountsCommand}" />
+                </StackPanel>
+            </DockPanel>
+        </SplitView.Pane>
+
+        <DockPanel>
+            <StackPanel x:Name="TopBar" DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,8,16,0">
+                <Button Content="☰" Click="OpenMenu" AutomationProperties.Name="Menu" />
+                <TextBlock Text="Inventory Manager" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <ContentControl Content="{Binding CurrentPage}" />
         </DockPanel>
-        <ContentControl Content="{Binding CurrentPage}" />
-    </DockPanel>
+    </SplitView>
 </UserControl>

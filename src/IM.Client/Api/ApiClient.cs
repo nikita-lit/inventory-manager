@@ -24,12 +24,13 @@ public class ApiClient
         Timeout = TimeSpan.FromSeconds( 15 )
     };
 
-    private string? _role;
-
     public event Action? SessionExpired;
 
-    public bool IsAdmin => _role == "Admin";
-    public bool IsStaff => IsAdmin || _role == "WarehouseWorker";
+    public string? Username { get; private set; }
+    public string? Role { get; private set; }
+
+    public bool IsAdmin => Role == "Admin";
+    public bool IsStaff => IsAdmin || Role == "WarehouseWorker";
 
     public async Task LoginAsync( string username, string password )
     {
@@ -45,7 +46,8 @@ public class ApiClient
 
         var login = await ReadAsync( response, ApiJsonContext.Default.LoginResponse );
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue( "Bearer", login.Token );
-        _role = login.Role;
+        Role = login.Role;
+        Username = username;
     }
 
     public Uri GetStockSocketUri()
@@ -67,7 +69,8 @@ public class ApiClient
     public void Logout()
     {
         _http.DefaultRequestHeaders.Authorization = null;
-        _role = null;
+        Role = null;
+        Username = null;
     }
 
     public Task<List<Product>> GetProductsAsync( Guid? categoryId = null, string search = "" )

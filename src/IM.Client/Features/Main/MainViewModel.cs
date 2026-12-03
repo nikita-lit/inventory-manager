@@ -32,6 +32,7 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor( nameof( IsReports ) )]
     [NotifyPropertyChangedFor( nameof( IsAccounts ) )]
     [NotifyPropertyChangedFor( nameof( IsAdmin ) )]
+    [NotifyPropertyChangedFor( nameof( UserLabel ) )]
     [NotifyPropertyChangedFor( nameof( CanMoveStock ) )]
     public partial ViewModelBase CurrentPage { get; set; }
 
@@ -46,6 +47,7 @@ public partial class MainViewModel : ViewModelBase
 
     // Only hide the pages, the API enforces the permission.
     public bool IsAdmin => _api.IsAdmin;
+    public string UserLabel => $"{_api.Username} · {_api.Role}";
     public bool CanMoveStock => _api.IsStaff;
 
     public MainViewModel()

@@ -3,14 +3,17 @@
              xmlns:vm="using:IM.Client.Features.Login"
              x:Class="IM.Client.Features.Login.LoginView"
              x:DataType="vm:LoginViewModel">
-    <StackPanel MaxWidth="320" Margin="16" Spacing="12" VerticalAlignment="Center">
-        <TextBlock Classes="title" Text="Inventory Manager" />
-        <TextBox PlaceholderText="Username" Text="{Binding Username}" AutomationProperties.Name="Username" />
-        <TextBox PlaceholderText="Password" Text="{Binding Password}" AutomationProperties.Name="Password"
-                 PasswordChar="•" TextInputOptions.ContentType="Password" />
-        <TextBlock Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <Button Content="Log in" Classes="accent" IsDefault="True" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center" Command="{Binding LoginCommand}" />
-    </StackPanel>
+    <Border Classes="card" MaxWidth="360" Margin="16" Padding="24" VerticalAlignment="Center">
+        <StackPanel Spacing="12">
+            <TextBlock Classes="title" Text="Inventory Manager" />
+            <TextBlock Classes="secondary" Text="Log in to manage products, stock and orders." TextWrapping="Wrap" />
+            <TextBox PlaceholderText="Username" Text="{Binding Username}" AutomationProperties.Name="Username" />
+            <TextBox PlaceholderText="Password" Text="{Binding Password}" AutomationProperties.Name="Password"
+                     PasswordChar="•" TextInputOptions.ContentType="Password" />
+            <TextBlock Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Content="Log in" Classes="accent" IsDefault="True" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Command="{Binding LoginCommand}" />
+        </StackPanel>
+    </Border>
 </UserControl>

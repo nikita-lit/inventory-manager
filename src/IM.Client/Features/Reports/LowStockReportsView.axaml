@@ -10,7 +10,7 @@
                        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Text="There are no reports yet. They are made every night."
                        TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" />
-            <ListBox ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" MaxHeight="240"
+            <ListBox Classes="cards" ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" MaxHeight="240"
                      AutomationProperties.Name="Reports">
                 <ListBox.ItemTemplate>
                     <DataTemplate>

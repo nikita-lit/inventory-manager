@@ -15,7 +15,7 @@
         <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                    IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
         <TextBlock DockPanel.Dock="Top" Text="There are no suppliers yet." IsVisible="{Binding IsEmpty}" />
-        <ListBox ItemsSource="{Binding Items}">
+        <ListBox Classes="cards" ItemsSource="{Binding Items}">
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
