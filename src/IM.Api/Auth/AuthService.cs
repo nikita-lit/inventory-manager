@@ -49,6 +49,14 @@ public class AuthService( InventoryDbContext db, IPasswordHasher<User> hasher, I
         return new LoginResponse( token, expiresAt, user.Role.ToString() );
     }
 
+    public Task<List<UserResponse>> GetUsersAsync( CancellationToken cancellationToken )
+    {
+        return db.Users
+            .OrderBy( x => x.Username )
+            .Select( x => new UserResponse( x.Id, x.Username, x.Role.ToString() ) )
+            .ToListAsync( cancellationToken );
+    }
+
     // Returns null when the username is already taken.
     public async Task<UserResponse?> CreateWorkerAsync( CreateUserRequest request,
         CancellationToken cancellationToken )

@@ -28,6 +28,8 @@
                         IsVisible="{Binding CanMoveStock}" Command="{Binding ShowOrderCommand}" />
                 <Button Content="Reports" Classes.accent="{Binding IsReports}"
                         IsVisible="{Binding IsAdmin}" Command="{Binding ShowReportsCommand}" />
+                <Button Content="Accounts" Classes.accent="{Binding IsAccounts}"
+                        IsVisible="{Binding IsAdmin}" Command="{Binding ShowAccountsCommand}" />
             </WrapPanel>
         </DockPanel>
         <ContentControl Content="{Binding CurrentPage}" />

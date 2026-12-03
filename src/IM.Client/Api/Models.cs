@@ -56,6 +56,10 @@ public record LowStockReport( Guid Id, DateTimeOffset CreatedAt, List<LowStockRe
 
 public record LowStockReportItem( string Sku, string ProductName, long Stock, int MinimumStock );
 
+public record User( Guid Id, string Username, string Role );
+
+public record CreateUserRequest( string Username, string Password );
+
 public record StockChanged( Guid ProductId, long Quantity );
 
 // Error body of the API: Detail for business errors, Errors for invalid fields.
@@ -77,6 +81,8 @@ public record ProblemResponse( string? Detail, Dictionary<string, string[]>? Err
 [JsonSerializable( typeof( OrderResponse ) )]
 [JsonSerializable( typeof( ProblemResponse ) )]
 [JsonSerializable( typeof( StockChanged ) )]
+[JsonSerializable( typeof( List<User> ) )]
+[JsonSerializable( typeof( CreateUserRequest ) )]
 [JsonSerializable( typeof( SalesReport ) )]
 [JsonSerializable( typeof( List<LowStockReportSummary> ) )]
 [JsonSerializable( typeof( LowStockReport ) )]

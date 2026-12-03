@@ -24,6 +24,10 @@ public static class AuthEndpoints
             .RequireRateLimiting( AuthSetup.LoginRateLimit )
             .AllowAnonymous();
 
+        app.MapGet( "/api/users", GetUsers )
+            .Produces<List<UserResponse>>()
+            .RequireAuthorization( Policies.Admin );
+
         app.MapPost( "/api/users", CreateUser )
             .Produces<UserResponse>( StatusCodes.Status201Created )
             .ProducesProblem( StatusCodes.Status409Conflict )
@@ -38,6 +42,11 @@ public static class AuthEndpoints
             return Results.Unauthorized();
 
         return Results.Ok( response );
+    }
+
+    private static async Task<IResult> GetUsers( AuthService auth, CancellationToken cancellationToken )
+    {
+        return Results.Ok( await auth.GetUsersAsync( cancellationToken ) );
     }
 
     private static async Task<IResult> CreateUser( CreateUserRequest request, AuthService auth,

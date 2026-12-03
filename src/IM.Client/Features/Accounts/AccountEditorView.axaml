@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Accounts"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Accounts.AccountEditorView"
+             x:DataType="vm:AccountEditorViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
+            <StackPanel.IsEnabled>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="!SaveCommand.IsRunning" />
+                    <Binding Path="!DeleteCommand.IsRunning" />
+                </MultiBinding>
+            </StackPanel.IsEnabled>
+            <TextBlock Classes="title" Text="{Binding Title}" />
+            <Label Content="Username" Target="UsernameBox" />
+            <TextBox x:Name="UsernameBox" MaxLength="100" Text="{Binding Username}" />
+            <TextBlock Classes="secondary" TextWrapping="Wrap"
+                       Text="Lowercase letters, digits, dots, dashes and underscores. The account gets the warehouse worker role." />
+            <Label Content="Password" Target="PasswordBox" />
+            <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•"
+                     TextInputOptions.ContentType="Password" />
+            <controls:EditorActions Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -2,6 +2,7 @@ using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IM.Client.Api;
+using IM.Client.Features.Accounts;
 using IM.Client.Features.Categories;
 using IM.Client.Features.Login;
 using IM.Client.Features.Orders;
@@ -29,6 +30,7 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor( nameof( IsStock ) )]
     [NotifyPropertyChangedFor( nameof( IsOrder ) )]
     [NotifyPropertyChangedFor( nameof( IsReports ) )]
+    [NotifyPropertyChangedFor( nameof( IsAccounts ) )]
     [NotifyPropertyChangedFor( nameof( IsAdmin ) )]
     [NotifyPropertyChangedFor( nameof( CanMoveStock ) )]
     public partial ViewModelBase CurrentPage { get; set; }
@@ -40,6 +42,7 @@ public partial class MainViewModel : ViewModelBase
     public bool IsStock => CurrentPage is StockViewModel;
     public bool IsOrder => CurrentPage is OrderViewModel;
     public bool IsReports => CurrentPage is ReportsViewModel;
+    public bool IsAccounts => CurrentPage is AccountsViewModel or AccountEditorViewModel;
 
     // Only hide the pages, the API enforces the permission.
     public bool IsAdmin => _api.IsAdmin;
@@ -104,6 +107,14 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void ShowAccounts()
+    {
+        var page = new AccountsViewModel( _api, ForAdmin<User>( AddAccount ) );
+        CurrentPage = page;
+        page.LoadCommand.Execute( null );
+    }
+
+    [RelayCommand]
     private void Logout()
     {
         ShowLogin( null );
@@ -151,6 +162,12 @@ public partial class MainViewModel : ViewModelBase
     private void EditSupplier( Supplier? supplier )
     {
         OpenEditor( new SupplierEditorViewModel( _api, supplier ) );
+    }
+
+    // Existing accounts cannot be changed, so the editor only creates new ones.
+    private void AddAccount( User? user )
+    {
+        OpenEditor( new AccountEditorViewModel( _api ) );
     }
 
     private void OpenEditor( EditorViewModel editor )

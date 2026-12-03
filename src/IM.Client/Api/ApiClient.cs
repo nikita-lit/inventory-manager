@@ -91,6 +91,17 @@ public class ApiClient
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
     }
 
+    public Task<List<User>> GetUsersAsync()
+    {
+        return GetAsync( "api/users", ApiJsonContext.Default.ListUser );
+    }
+
+    // Accounts made here are always warehouse workers.
+    public Task CreateUserAsync( CreateUserRequest user )
+    {
+        return SaveAsync( "api/users", null, JsonContent.Create( user, ApiJsonContext.Default.CreateUserRequest ) );
+    }
+
     public Task<SalesReport> GetSalesReportAsync( DateOnly from, DateOnly to, Guid? categoryId )
     {
         var path = $"api/reports/sales?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&category={categoryId}";
