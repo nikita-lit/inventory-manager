@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using IM.Client.Api;
@@ -20,7 +21,7 @@ public partial class SupplierEditorViewModel( ApiClient api, Supplier? supplier 
     protected override string? Validate()
     {
         if ( string.IsNullOrWhiteSpace( Name ) )
-            return "Enter a name.";
+            return UiLanguage.Text( "Enter a name." );
 
         return null;
     }

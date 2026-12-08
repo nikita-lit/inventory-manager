@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using IM.Api.Auth;
+using IM.Api.Errors;
 
 namespace IM.Api.Orders;
 
@@ -21,6 +22,18 @@ public static class OrderEndpoints
             .ProducesProblem( StatusCodes.Status404NotFound )
             .ProducesProblem( StatusCodes.Status409Conflict )
             .RequireAuthorization( Policies.Staff );
+
+        app.MapGet( "/api/orders", GetAll )
+            .Produces<List<OrderResponse>>()
+            .ProducesProblem( StatusCodes.Status400BadRequest )
+            .RequireAuthorization( Policies.Staff );
+    }
+
+    // Newest first, with their lines.
+    private static async Task<IResult> GetAll( int? take, OrderService service, CancellationToken cancellationToken )
+    {
+        var limit = HistoryLimit.Parse( take );
+        return Results.Ok( await service.GetRecentAsync( limit, cancellationToken ) );
     }
 
     private static async Task<IResult> Create( OrderRequest request, OrderService service,

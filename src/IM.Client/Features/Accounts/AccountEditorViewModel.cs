@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,9 +19,9 @@ public partial class AccountEditorViewModel( ApiClient api ) : EditorViewModel( 
     protected override string? Validate()
     {
         if ( string.IsNullOrWhiteSpace( Username ) )
-            return "Enter a username.";
+            return UiLanguage.Text( "Enter a username." );
         if ( Password.Length < 8 )
-            return "The password must be at least 8 characters long.";
+            return UiLanguage.Text( "The password must be at least 8 characters long." );
 
         return null;
     }

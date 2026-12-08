@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.History"
+             x:Class="IM.Client.Features.History.HistoryView" x:DataType="vm:HistoryViewModel">
+    <DockPanel Classes="page">
+        <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="310">
+            <TextBlock Classes="title" Text="{DynamicResource L_History}" />
+            <WrapPanel Classes="actions">
+                <Button Click="ExportPdf">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Download" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Export_PDF}" /></StackPanel>
+                </Button>
+                <Button Classes="iconButton" Command="{Binding RefreshCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                    <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                </Button>
+            </WrapPanel>
+        </controls:ResponsiveGrid>
+        <TabControl Classes="workspaceTabs" x:Name="Tabs">
+            <TabItem Header="{DynamicResource L_Stock_movements}" Content="{Binding Movements}" />
+            <TabItem Header="{DynamicResource L_Orders}" Content="{Binding Orders}" />
+        </TabControl>
+    </DockPanel>
+</UserControl>

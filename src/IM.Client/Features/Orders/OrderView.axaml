@@ -1,40 +1,68 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Orders"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Orders.OrderView"
-             x:DataType="vm:OrderViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="12" IsEnabled="{Binding !SubmitCommand.IsRunning}">
-            <TextBlock Classes="title" Text="New order" />
-            <controls:ProductPicker />
-            <Button Content="Add to order" Command="{Binding AddLineCommand}" />
-            <ItemsControl ItemsSource="{Binding Lines}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,4">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Classes="secondary">
-                                    <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding Product.Price, StringFormat={}{0:0.00} €}" />
-                                </TextBlock>
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                                       Text="{Binding Total, StringFormat={}{0:0.00} €}" />
-                            <Button Grid.Column="2" Content="Remove" CommandParameter="{Binding}"
-                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).RemoveLineCommand}" />
+             x:Class="IM.Client.Features.Orders.OrderView" x:DataType="vm:OrderViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page" Spacing="24" IsEnabled="{Binding !SubmitCommand.IsRunning}">
+            <TextBlock Classes="title" Text="{DynamicResource L_New_order}" />
+            <controls:ResponsiveGrid x:Name="OrderPanels" Classes="cards" MinimumColumnWidth="330">
+                <Border Classes="card">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Add_products}" />
+                        <controls:ProductPicker Grid.Row="1" VerticalAlignment="Top" />
+                        <Button Grid.Row="2" Command="{Binding AddLineCommand}" HorizontalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_to_order}" /></StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+                <Border Classes="card">
+                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Order_summary}" />
+                            <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" VerticalAlignment="Center"
+                                       Text="{Binding Lines.Count, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Product_lines___0_}" IsVisible="{Binding HasLines}" />
                         </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock FontWeight="SemiBold" IsVisible="{Binding HasLines}"
-                       Text="{Binding Total, StringFormat=Total: {0:0.00} €}" />
-            <TextBlock Classes="error" Text="{Binding Error}"
-                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <TextBlock Classes="success" Text="{Binding Message}"
-                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Button Content="Create order" Classes="accent" IsEnabled="{Binding HasLines}"
-                    Command="{Binding SubmitCommand}" />
+                        <controls:EmptyState Grid.Row="1" Title="{DynamicResource L_No_products_added}" Description="{DynamicResource L_Select_a_product_and_add_it_to_the_order_}"
+                                             Icon="Order" IsVisible="{Binding !HasLines}" VerticalAlignment="Center" />
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Lines}" IsVisible="{Binding HasLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1" Padding="0,0,0,16" Margin="0,0,0,16">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Classes="secondary" FontSize="12">
+                                                    <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding Product.Price, StringFormat={}{0:N2} €}" />
+                                                </TextBlock>
+                                                <TextBlock Classes="badge critical" HorizontalAlignment="Left" TextWrapping="Wrap" IsVisible="{Binding IsOverStock}"
+                                                           Text="{Binding Product.Stock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Only__0__in_stock}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                <Button Content="{DynamicResource L_Remove}" Classes="quiet danger rowAction" HorizontalAlignment="Right"
+                                                        CommandParameter="{Binding}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).RemoveLineCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Grid.Row="2" Spacing="12">
+                            <controls:ResponsiveGrid ColumnSpacing="12" RowSpacing="4" MinimumColumnWidth="160" IsVisible="{Binding HasLines}">
+                                <TextBlock Text="{DynamicResource L_Order_total}" VerticalAlignment="Center" FontWeight="Medium" />
+                                <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" Classes="metric rowDetails" />
+                            </controls:ResponsiveGrid>
+                            <Button Content="{DynamicResource L_Create_order}" Classes="accent" IsEnabled="{Binding HasLines}" Command="{Binding SubmitCommand}"
+                                    HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </controls:ResponsiveGrid>
+            <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="success" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

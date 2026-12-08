@@ -94,6 +94,26 @@ public class ApiClient
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
     }
 
+    public Task<List<StockMovementInfo>> GetMovementsAsync( Guid? productId = null, int take = 200 )
+    {
+        // An empty productId would be rejected, so it is left out for the full history.
+        var path = $"api/stock-movements?take={take}";
+        if ( productId is not null )
+            path += $"&productId={productId}";
+
+        return GetAsync( path, ApiJsonContext.Default.ListStockMovementInfo );
+    }
+
+    public Task<List<OrderResponse>> GetOrdersAsync( int take = 200 )
+    {
+        return GetAsync( $"api/orders?take={take}", ApiJsonContext.Default.ListOrderResponse );
+    }
+
+    public Task<List<DailySales>> GetDailySalesAsync( int days = 30 )
+    {
+        return GetAsync( $"api/reports/sales/daily?days={days}", ApiJsonContext.Default.ListDailySales );
+    }
+
     public Task<List<User>> GetUsersAsync()
     {
         return GetAsync( "api/users", ApiJsonContext.Default.ListUser );

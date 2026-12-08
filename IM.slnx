@@ -18,5 +18,6 @@
     </Folder>
     <Folder Name="/Tests/">
         <Project Path="tests/IM.Api.Tests/IM.Api.Tests.csproj" />
+        <Project Path="tests/IM.Client.Tests/IM.Client.Tests.csproj" />
     </Folder>
 </Solution>

@@ -1,33 +1,49 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Categories"
-             x:Class="IM.Client.Features.Categories.CategoriesView"
-             x:DataType="vm:CategoriesViewModel">
-    <DockPanel Margin="16">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Content="Add" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}" />
-                <Button Content="Refresh" Command="{Binding LoadCommand}" />
-            </StackPanel>
-            <TextBlock Classes="title" Text="Categories" />
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Categories.CategoriesView" x:DataType="vm:CategoriesViewModel">
+    <Panel>
+        <DockPanel Classes="page">
+            <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="310">
+                <TextBlock Classes="title" Text="{DynamicResource L_Categories}" />
+                <WrapPanel Classes="actions">
+                    <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_category}" /></StackPanel>
+                    </Button>
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <TextBox DockPanel.Dock="Top" Classes="listSearch" Text="{Binding Search, Delay=175}" PlaceholderText="{DynamicResource L_Category_name}"
+                     AutomationProperties.Name="{DynamicResource L_Search_categories}">
+                <TextBox.InnerLeftContent>
+                    <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_categories_found}" Description="{DynamicResource L_Try_a_different_search_or_add_a_category_}" Icon="Categories" IsVisible="{Binding IsEmpty}" />
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
+                <DockPanel>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table" Classes.clickable="{Binding IsClickable}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="{DynamicResource L_Categories}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="16">
+                                    <Border Classes="iconTile" VerticalAlignment="Center"><controls:AppIcon Kind="Categories" /></Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <Button Grid.Column="2" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                            IsVisible="{Binding $parent[UserControl].((vm:CategoriesViewModel)DataContext).CanEdit}"
+                                            Command="{Binding $parent[UserControl].((vm:CategoriesViewModel)DataContext).EditCommand}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
         </DockPanel>
-        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
-        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock DockPanel.Dock="Top" Text="There are no categories yet." IsVisible="{Binding IsEmpty}" />
-        <ListBox Classes="cards" ItemsSource="{Binding Items}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Content="Edit" VerticalAlignment="Center" CommandParameter="{Binding}"
-                                IsVisible="{Binding $parent[UserControl].((vm:CategoriesViewModel)DataContext).CanEdit}"
-                                Command="{Binding $parent[UserControl].((vm:CategoriesViewModel)DataContext).EditCommand}" />
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </DockPanel>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
 </UserControl>

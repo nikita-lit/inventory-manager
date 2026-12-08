@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -23,7 +24,7 @@ public partial class LoginViewModel( ApiClient api, Action onLoggedIn ) : ViewMo
     {
         if ( string.IsNullOrWhiteSpace( Username ) || string.IsNullOrWhiteSpace( Password ) )
         {
-            Error = "Enter your username and password.";
+            Error = UiLanguage.Text( "Enter your username and password." );
             return;
         }
 

@@ -1,22 +1,62 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Stock"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Stock.StockView"
-             x:DataType="vm:StockViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="12" IsEnabled="{Binding !SaveCommand.IsRunning}">
-            <TextBlock Classes="title" Text="Stock movement" />
-            <ComboBox HorizontalAlignment="Stretch" AutomationProperties.Name="Direction"
-                      ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" />
-            <controls:ProductPicker />
-            <TextBox PlaceholderText="Reason (optional)" MaxLength="500" AutomationProperties.Name="Reason"
-                     Text="{Binding Reason}" />
-            <TextBlock Classes="error" Text="{Binding Error}"
-                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <TextBlock Classes="success" Text="{Binding Message}"
-                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Button Content="Save" Classes="accent" Command="{Binding SaveCommand}" />
+             x:Class="IM.Client.Features.Stock.StockView" x:DataType="vm:StockViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page" Spacing="24">
+            <TextBlock Classes="title" Text="{DynamicResource L_Stock_movement}" />
+            <controls:ResponsiveGrid Classes="cards" MinimumColumnWidth="300">
+                <Border Classes="card">
+                    <StackPanel Spacing="4" IsEnabled="{Binding !SaveCommand.IsRunning}">
+                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Movement_details}" Margin="0,0,0,12" />
+                        <Label Content="{DynamicResource L_Movement_type}" Target="DirectionBox" />
+                        <ComboBox x:Name="DirectionBox" AutomationProperties.Name="Direction" ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding ., Converter={x:Static loc:LocalizedEnum.Instance}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <controls:ProductPicker />
+                        <Label Content="{DynamicResource L_Reason__optional_}" Target="ReasonBox" />
+                        <TextBox x:Name="ReasonBox" PlaceholderText="{DynamicResource L_e_g__Supplier_delivery_or_inventory_correction}" MaxLength="500"
+                                 TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88" Text="{Binding Reason}" />
+                        <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <TextBlock Classes="success" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Content="{DynamicResource L_Save_movement}" Classes="accent" Command="{Binding SaveCommand}" Margin="0,20,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card">
+                    <StackPanel Spacing="16">
+                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Stock_preview}" />
+                        <controls:EmptyState Title="{DynamicResource L_Choose_a_product}" Icon="Stock"
+                                             Description="{DynamicResource L_Its_stock_before_and_after_this_movement_appears_here_}"
+                                             IsVisible="{Binding !HasPreview}" />
+                        <StackPanel Spacing="16" IsVisible="{Binding HasPreview}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{Binding SelectedProduct.Name, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Classes="secondary" FontSize="12" Text="{Binding SelectedProduct.Sku, FallbackValue=''}" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                                <TextBlock Classes="secondary" FontSize="12" Text="{DynamicResource L_Before}" />
+                                <TextBlock Grid.Column="2" Classes="secondary" FontSize="12" Text="{DynamicResource L_After}" />
+                                <TextBlock Grid.Row="1" Classes="metric" Text="{Binding SelectedProduct.Stock, FallbackValue=''}" />
+                                <controls:AppIcon Grid.Row="1" Grid.Column="1" Kind="Arrow" Width="20" Height="20" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource TextSecondary}" />
+                                <TextBlock Grid.Row="1" Grid.Column="2" Classes="metric" Text="{Binding StockAfter}" />
+                            </Grid>
+                            <TextBlock Classes="secondary" FontSize="12"
+                                       Text="{Binding SelectedProduct.MinimumStock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Minimum_stock___0_, FallbackValue=''}" />
+                            <TextBlock Classes="badge critical" IsVisible="{Binding IsNotEnoughStock}" TextWrapping="Wrap"
+                                       Text="{DynamicResource L_Not_enough_stock_for_this_movement_}" />
+                            <TextBlock Classes="badge warning" IsVisible="{Binding IsBelowMinimumAfter}" TextWrapping="Wrap"
+                                       Text="{DynamicResource L_The_product_will_be_below_its_minimum_}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </controls:ResponsiveGrid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

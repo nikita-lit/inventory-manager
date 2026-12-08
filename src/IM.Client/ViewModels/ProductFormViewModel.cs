@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -86,9 +87,9 @@ public abstract partial class ProductFormViewModel( ApiClient api ) : ViewModelB
         ClearMessages();
 
         if ( SelectedProduct is null )
-            Error = "Choose a product.";
+            Error = UiLanguage.Text( "Choose a product." );
         else if ( Quantity is null || Quantity != decimal.Truncate( Quantity.Value ) )
-            Error = "Enter a whole quantity.";
+            Error = UiLanguage.Text( "Enter a whole quantity." );
 
         return Error is null;
     }

@@ -3,6 +3,8 @@
         <TargetFramework>net10.0-browser</TargetFramework>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <WasmBuildNative>true</WasmBuildNative>
+        <WasmIncludeFullIcuData>true</WasmIncludeFullIcuData>
+        <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
         <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     </PropertyGroup>
 

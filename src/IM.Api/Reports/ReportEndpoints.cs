@@ -21,6 +21,9 @@ public record SalesCategoryResponse( Guid CategoryId, string CategoryName, long 
 
 public record SalesProductResponse( Guid ProductId, string Sku, string ProductName, long Quantity, decimal Total );
 
+// One entry for every day of the period, also for days without sales.
+public record DailySalesResponse( DateOnly Date, long Quantity, decimal Total );
+
 public static class ReportEndpoints
 {
     public static void MapReportEndpoints( this IEndpointRouteBuilder app )
@@ -41,10 +44,21 @@ public static class ReportEndpoints
             .ProducesProblem( StatusCodes.Status404NotFound )
             .RequireAuthorization( Policies.Admin );
 
+        app.MapGet( "/api/reports/sales/daily", GetDailySales )
+            .Produces<List<DailySalesResponse>>()
+            .ProducesProblem( StatusCodes.Status400BadRequest )
+            .RequireAuthorization( Policies.Admin );
+
         app.MapGet( "/api/reports/sales", GetSales )
             .Produces<SalesReportResponse>()
             .ProducesProblem( StatusCodes.Status400BadRequest )
             .RequireAuthorization( Policies.Admin );
+    }
+
+    private static async Task<IResult> GetDailySales( int? days, ReportService service,
+        CancellationToken cancellationToken )
+    {
+        return Results.Ok( await service.GetDailySalesAsync( days ?? 30, cancellationToken ) );
     }
 
     private static async Task<IResult> GetSales( DateOnly from, DateOnly to, string? category,

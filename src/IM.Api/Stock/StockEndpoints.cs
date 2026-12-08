@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using IM.Api.Auth;
+using IM.Api.Errors;
 using IM.Core.Entities;
 
 namespace IM.Api.Stock;
@@ -20,6 +21,18 @@ public record StockMovementResponse(
     string? Reason,
     long Stock );
 
+// OrderId is set when the movement comes from an order.
+public record StockMovementHistoryItem(
+    Guid Id,
+    Guid ProductId,
+    string Sku,
+    string ProductName,
+    StockMovementDirection Direction,
+    int Quantity,
+    DateTimeOffset OccurredAt,
+    string? Reason,
+    Guid? OrderId );
+
 public static class StockEndpoints
 {
     public static void MapStockEndpoints( this IEndpointRouteBuilder app )
@@ -29,6 +42,19 @@ public static class StockEndpoints
             .ProducesProblem( StatusCodes.Status404NotFound )
             .ProducesProblem( StatusCodes.Status409Conflict )
             .RequireAuthorization( Policies.Staff );
+
+        app.MapGet( "/api/stock-movements", GetHistory )
+            .Produces<List<StockMovementHistoryItem>>()
+            .ProducesProblem( StatusCodes.Status400BadRequest )
+            .RequireAuthorization( Policies.Staff );
+    }
+
+    // Newest first; take limits the answer, so the history can grow without slowing the page.
+    private static async Task<IResult> GetHistory( Guid? productId, int? take, StockService service,
+        CancellationToken cancellationToken )
+    {
+        var limit = HistoryLimit.Parse( take );
+        return Results.Ok( await service.GetHistoryAsync( productId, limit, cancellationToken ) );
     }
 
     private static async Task<IResult> Create( StockMovementRequest request, StockService service,

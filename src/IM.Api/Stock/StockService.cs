@@ -9,6 +9,21 @@ namespace IM.Api.Stock;
 
 public class StockService( InventoryDbContext db, ProductService products, StockNotifier notifier )
 {
+    public Task<List<StockMovementHistoryItem>> GetHistoryAsync( Guid? productId, int take,
+        CancellationToken cancellationToken )
+    {
+        var movements = db.StockMovements.AsQueryable();
+        if ( productId is not null )
+            movements = movements.Where( x => x.ProductId == productId );
+
+        return movements
+            .OrderByDescending( x => x.OccurredAt )
+            .Take( take )
+            .Select( x => new StockMovementHistoryItem( x.Id, x.ProductId, x.Product.Sku, x.Product.Name, x.Direction,
+                x.Quantity, x.OccurredAt, x.Reason, x.OrderLine == null ? null : x.OrderLine.OrderId ) )
+            .ToListAsync( cancellationToken );
+    }
+
     public async Task<StockMovementResponse> CreateMovementAsync( StockMovementRequest request,
         CancellationToken cancellationToken )
     {

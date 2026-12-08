@@ -1,0 +1,171 @@
+using IM.Client.Api;
+using IM.Client.Features.Accounts;
+using IM.Client.Features.Categories;
+using IM.Client.Features.Orders;
+using IM.Client.Features.Products;
+using IM.Client.Features.Stock;
+using IM.Client.Features.Suppliers;
+using Xunit;
+
+namespace IM.Client.Tests;
+
+public class InventoryViewTests
+{
+    private static readonly Product Hammer = new( Guid.NewGuid(), "HMR-1", "Hammer", 12.50m, 5, Guid.NewGuid(),
+        "Tools", Guid.NewGuid(), "Supplier", 10, 1, false );
+
+    [Theory]
+    [InlineData( 10, false, false, "10 in stock" )]
+    [InlineData( 3, true, false, "3 in stock" )]
+    [InlineData( 0, false, true, "Out of stock" )]
+    public void Stock_status_separates_low_and_out_of_stock( long stock, bool isLow, bool isOut, string label )
+    {
+        var product = Hammer.WithStock( stock );
+
+        Assert.Equal( ( isLow, isOut, label ), ( product.IsLowStock, product.IsOutOfStock, product.StockLabel ) );
+    }
+
+    [Fact]
+    public void Quick_filter_shows_part_of_the_loaded_products()
+    {
+        var model = new TestProductsViewModel();
+        model.Load( [Hammer, ( Hammer with { Id = Guid.NewGuid() } ).WithStock( 3 ), ( Hammer with { Id = Guid.NewGuid() } ).WithStock( 0 )] );
+        Assert.Equal( ( 3, 13, 162.50m ), ( model.VisibleProducts, model.UnitsInStock, model.InventoryValue ) );
+
+        model.ShowStockCommand.Execute( "Low" );
+        Assert.Equal( ( 2, true ), ( model.Items.Count, model.IsLowShown ) );
+
+        model.ShowStockCommand.Execute( "Out" );
+        Assert.Single( model.Items );
+
+        // The summary covers all loaded products, whatever the quick filter shows.
+        Assert.Equal( 3, model.VisibleProducts );
+
+        model.ShowStockCommand.Execute( "Low" );
+        model.ApplyStock( new StockChanged( Hammer.Id, 1 ) );
+        model.ShowStockCommand.Execute( "All" );
+        Assert.Equal( ( 3, 4L ), ( model.Items.Count, model.UnitsInStock ) );
+        Assert.False( model.IsEmpty );
+    }
+
+    [Theory]
+    [InlineData( "Incoming", 4, 14L, false, false )]
+    [InlineData( "Outgoing", 4, 6L, false, false )]
+    [InlineData( "Outgoing", 6, 4L, false, true )]
+    [InlineData( "Outgoing", 11, -1L, true, false )]
+    public void Stock_preview_shows_the_stock_after_the_movement( string direction, int quantity, long after,
+        bool notEnough, bool belowMinimum )
+    {
+        var model = new StockViewModel( new ApiClient() )
+        {
+            Products = [Hammer], SelectedProduct = Hammer, Direction = direction, Quantity = quantity
+        };
+
+        Assert.Equal( ( after, notEnough, belowMinimum ),
+            ( model.StockAfter, model.IsNotEnoughStock, model.IsBelowMinimumAfter ) );
+    }
+
+    [Fact]
+    public void Stock_preview_is_empty_without_a_product_or_quantity()
+    {
+        var model = new StockViewModel( new ApiClient() ) { Quantity = 3 };
+        Assert.False( model.HasPreview );
+
+        model.SelectedProduct = Hammer;
+        model.Quantity = null;
+        Assert.False( model.HasPreview );
+    }
+
+    [Fact]
+    public void Products_sort_by_column_and_page_by_25()
+    {
+        var model = new TestProductsViewModel();
+        var products = Enumerable.Range( 1, 30 )
+            .Select( i => Hammer with { Id = Guid.NewGuid(), Name = $"Item {i:00}", Price = i } )
+            .ToList();
+        model.Load( products );
+        Assert.Equal( ( "Item 01", 25, "1–25 of 30", true ), ( model.Items[0].Name, model.Items.Count, model.PageText, model.HasPages ) );
+
+        model.NextPageCommand.Execute( null );
+        Assert.Equal( ( "Item 26", 5, "26–30 of 30" ), ( model.Items[0].Name, model.Items.Count, model.PageText ) );
+
+        model.SortCommand.Execute( "Price" );
+        model.SortCommand.Execute( "Price" );
+        Assert.Equal( ( 30m, " ↓", "" ), ( model.Items[0].Price, model.PriceSortMark, model.NameSortMark ) );
+    }
+
+    [Fact]
+    public void Directory_search_matches_names_contact_details_and_roles()
+    {
+        var categories = new SearchCategories();
+        categories.Seed( [new( Guid.NewGuid(), "Office supplies" ), new( Guid.NewGuid(), "Tools" )] );
+        categories.Search = " OFFICE ";
+        Assert.Equal( "Office supplies", Assert.Single( categories.Items ).Name );
+        categories.Search = "missing";
+        Assert.True( categories.IsEmpty );
+        categories.Search = "";
+        Assert.Equal( 2, categories.Items.Count );
+
+        var suppliers = new SearchSuppliers();
+        suppliers.Seed( [new( Guid.NewGuid(), "Nordic Supply", "orders@nordic.example", "+372 5550 1234" ),
+            new( Guid.NewGuid(), "Other Supplier", null, null )] );
+        suppliers.Search = "@NORDIC";
+        Assert.Equal( "Nordic Supply", Assert.Single( suppliers.Items ).Name );
+        suppliers.Search = "5550";
+        Assert.Equal( "Nordic Supply", Assert.Single( suppliers.Items ).Name );
+
+        var accounts = new SearchAccounts();
+        accounts.Seed( [new( Guid.NewGuid(), "WarehouseAlex", "WarehouseWorker" ), new( Guid.NewGuid(), "Admin", "Admin" )] );
+        accounts.Search = "warehouse worker";
+        Assert.Equal( "WarehouseAlex", Assert.Single( accounts.Items ).Username );
+        accounts.Search = "alex";
+        Assert.Equal( "WarehouseAlex", Assert.Single( accounts.Items ).Username );
+    }
+
+    [Theory]
+    [InlineData( null, false, "Manual movement" )]
+    [InlineData( "", false, "Manual movement" )]
+    [InlineData( "Delivery", false, "Delivery" )]
+    [InlineData( "Delivery", true, "Order" )]
+    public void Movement_source_names_orders_and_reasons( string? reason, bool fromOrder, string source )
+    {
+        Guid? orderId = null;
+        if ( fromOrder )
+            orderId = Guid.NewGuid();
+        var movement = new StockMovementInfo( Guid.NewGuid(), Hammer.Id, "HMR-1", "Hammer", "Incoming", 1,
+            DateTimeOffset.Now, reason, orderId );
+
+        Assert.Equal( source, movement.Source );
+    }
+
+    [Fact]
+    public void Order_line_warns_when_quantity_exceeds_stock()
+    {
+        Assert.False( new OrderLine( Hammer, 10 ).IsOverStock );
+        Assert.True( new OrderLine( Hammer, 11 ).IsOverStock );
+    }
+
+    // Exposes the step that normally runs after the products are loaded from the API.
+    private class TestProductsViewModel() : ProductsViewModel( new ApiClient(), null )
+    {
+        public void Load( List<Product> products )
+        {
+            Show( products );
+        }
+    }
+
+    private sealed class SearchCategories() : CategoriesViewModel( new ApiClient(), null )
+    {
+        public void Seed( List<Category> items ) => Show( items );
+    }
+
+    private sealed class SearchSuppliers() : SuppliersViewModel( new ApiClient(), null )
+    {
+        public void Seed( List<Supplier> items ) => Show( items );
+    }
+
+    private sealed class SearchAccounts() : AccountsViewModel( new ApiClient(), null )
+    {
+        public void Seed( List<User> items ) => Show( items );
+    }
+}

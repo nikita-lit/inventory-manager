@@ -1,13 +1,18 @@
 using System;
+using IM.Client.Localization;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IM.Client.Api;
 using IM.Client.Features.Accounts;
 using IM.Client.Features.Categories;
+using IM.Client.Features.History;
 using IM.Client.Features.Login;
 using IM.Client.Features.Orders;
+using IM.Client.Features.Overview;
 using IM.Client.Features.Products;
 using IM.Client.Features.Reports;
+using IM.Client.Features.Settings;
 using IM.Client.Features.Stock;
 using IM.Client.Features.Suppliers;
 using IM.Client.ViewModels;
@@ -21,9 +26,21 @@ public partial class MainViewModel : ViewModelBase
 
     // Kept between pages, so looking up a product does not lose an unfinished order.
     private OrderViewModel? _order;
+    private int _lastToast;
+    private int _navigation;
+
+    // A page is loading in the background while the previous one stays on screen.
+    [ObservableProperty]
+    public partial bool IsNavigating { get; set; }
+
+    // A short confirmation such as "Product saved"; null hides it.
+    [ObservableProperty]
+    public partial string? ToastMessage { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor( nameof( IsLoggedIn ) )]
+    [NotifyPropertyChangedFor( nameof( IsOverview ) )]
+    [NotifyPropertyChangedFor( nameof( IsHistory ) )]
     [NotifyPropertyChangedFor( nameof( IsProducts ) )]
     [NotifyPropertyChangedFor( nameof( IsCategories ) )]
     [NotifyPropertyChangedFor( nameof( IsSuppliers ) )]
@@ -31,23 +48,35 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor( nameof( IsOrder ) )]
     [NotifyPropertyChangedFor( nameof( IsReports ) )]
     [NotifyPropertyChangedFor( nameof( IsAccounts ) )]
+    [NotifyPropertyChangedFor( nameof( IsMyAccount ) )]
+    [NotifyPropertyChangedFor( nameof( IsSettings ) )]
     [NotifyPropertyChangedFor( nameof( IsAdmin ) )]
-    [NotifyPropertyChangedFor( nameof( UserLabel ) )]
+    [NotifyPropertyChangedFor( nameof( UserName ) )]
     [NotifyPropertyChangedFor( nameof( CanMoveStock ) )]
     public partial ViewModelBase CurrentPage { get; set; }
 
     public bool IsLoggedIn => CurrentPage is not LoginViewModel;
-    public bool IsProducts => CurrentPage is ProductsViewModel or ProductEditorViewModel;
+    public bool IsOverview => CurrentPage is OverviewViewModel;
+    public bool IsHistory => CurrentPage is HistoryViewModel;
+    public bool IsProducts => CurrentPage is ProductsViewModel or ProductEditorViewModel or ProductDetailsViewModel;
     public bool IsCategories => CurrentPage is CategoriesViewModel or CategoryEditorViewModel;
     public bool IsSuppliers => CurrentPage is SuppliersViewModel or SupplierEditorViewModel;
     public bool IsStock => CurrentPage is StockViewModel;
     public bool IsOrder => CurrentPage is OrderViewModel;
     public bool IsReports => CurrentPage is ReportsViewModel;
     public bool IsAccounts => CurrentPage is AccountsViewModel or AccountEditorViewModel;
+    public bool IsMyAccount => CurrentPage is MyAccountViewModel;
+    public bool IsSettings => CurrentPage is SettingsViewModel;
 
     // Only hide the pages, the API enforces the permission.
     public bool IsAdmin => _api.IsAdmin;
-    public string UserLabel => $"{_api.Username} · {_api.Role}";
+    public string UserName => _api.Username ?? "";
+    public string UserRole => _api.Role switch
+    {
+        "Admin" => UiLanguage.Text( "Administrator" ),
+        "WarehouseWorker" => UiLanguage.Text( "Warehouse worker" ),
+        _ => _api.Role ?? ""
+    };
     public bool CanMoveStock => _api.IsStaff;
 
     public MainViewModel()
@@ -57,64 +86,77 @@ public partial class MainViewModel : ViewModelBase
         _stock.Reconnected += OnStockReconnected;
         _api.SessionExpired += OnSessionExpired;
         CurrentPage = new LoginViewModel( _api, OnLoggedIn );
+        Toasts.Shown += ShowToast;
+    }
+
+    [RelayCommand]
+    private void ShowOverview()
+    {
+        var page = new OverviewViewModel( _api, OpenProduct, ShowHistory );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
+    }
+
+    [RelayCommand]
+    private void ShowHistory()
+    {
+        var page = new HistoryViewModel( _api );
+        Open( page, page.Load() );
     }
 
     [RelayCommand]
     private void ShowProducts()
     {
-        var page = new ProductsViewModel( _api, ForAdmin<Product>( EditProduct ) );
-        CurrentPage = page;
-        page.LoadCommand.Execute( null );
+        var page = new ProductsViewModel( _api, ForAdmin<Product>( EditProduct ), OpenProduct );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowCategories()
     {
         var page = new CategoriesViewModel( _api, ForAdmin<Category>( EditCategory ) );
-        CurrentPage = page;
-        page.LoadCommand.Execute( null );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowSuppliers()
     {
         var page = new SuppliersViewModel( _api, ForAdmin<Supplier>( EditSupplier ) );
-        CurrentPage = page;
-        page.LoadCommand.Execute( null );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowStock()
     {
         var page = new StockViewModel( _api );
-        CurrentPage = page;
-        page.LoadCommand.Execute( null );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowOrder()
     {
         _order ??= new OrderViewModel( _api );
-        CurrentPage = _order;
-        _order.LoadCommand.Execute( null );
+        Open( _order, _order.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowReports()
     {
         var page = new ReportsViewModel( _api );
-        CurrentPage = page;
-        page.Sales.LoadCommand.Execute( null );
-        page.LowStock.LoadCommand.Execute( null );
+        Open( page, page.Sales.LoadCommand.ExecuteAsync( null ), page.LowStock.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowAccounts()
     {
         var page = new AccountsViewModel( _api, ForAdmin<User>( AddAccount ) );
-        CurrentPage = page;
-        page.LoadCommand.Execute( null );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
+
+    [RelayCommand]
+    private void ShowMyAccount() => Open( new MyAccountViewModel( UserName, UserRole, LogoutCommand ) );
+
+    [RelayCommand]
+    private void ShowSettings() => Open( new SettingsViewModel() );
 
     [RelayCommand]
     private void Logout()
@@ -122,10 +164,48 @@ public partial class MainViewModel : ViewModelBase
         ShowLogin( null );
     }
 
+    // The service account has no access to the history the overview shows.
     private void OnLoggedIn()
     {
         _stock.Start();
-        ShowProducts();
+        if ( _api.IsStaff )
+            ShowOverview();
+        else
+            ShowProducts();
+    }
+
+    private void OpenProduct( Product product )
+    {
+        var previous = CurrentPage;
+        Action<Product>? edit = null;
+        if ( _api.IsAdmin )
+            edit = EditProduct;
+
+        ProductDetailsViewModel? details = null;
+        details = new ProductDetailsViewModel( _api, product, () => ReturnFrom( details!, previous ), edit );
+        Open( details, details.LoadCommand.ExecuteAsync( null ) );
+    }
+
+    // Back to the page the product was opened from, with its search and filters kept.
+    private void ReturnFrom( ViewModelBase page, ViewModelBase previous )
+    {
+        if ( CurrentPage != page )
+            return;
+
+        CurrentPage = previous;
+        if ( previous is IStockPage stockPage )
+            stockPage.ReloadStock();
+    }
+
+    private async void ShowToast( string message )
+    {
+        var toast = ++_lastToast;
+        ToastMessage = message;
+        await Task.Delay( 4000 );
+
+        // A newer message keeps its own four seconds.
+        if ( toast == _lastToast )
+            ToastMessage = null;
     }
 
     private void OnStockChanged( StockChanged change )
@@ -152,8 +232,7 @@ public partial class MainViewModel : ViewModelBase
     private void EditProduct( Product? product )
     {
         var editor = new ProductEditorViewModel( _api, product );
-        OpenEditor( editor );
-        editor.LoadCommand.Execute( null );
+        OpenEditor( editor, editor.LoadCommand.ExecuteAsync( null ) );
     }
 
     private void EditCategory( Category? category )
@@ -172,7 +251,7 @@ public partial class MainViewModel : ViewModelBase
         OpenEditor( new AccountEditorViewModel( _api ) );
     }
 
-    private void OpenEditor( EditorViewModel editor )
+    private void OpenEditor( EditorViewModel editor, params Task[] loading )
     {
         var list = (IListViewModel)CurrentPage;
         editor.Closed += () =>
@@ -182,17 +261,35 @@ public partial class MainViewModel : ViewModelBase
                 return;
 
             // The same list page, so its search and filter are kept.
-            CurrentPage = (ViewModelBase)list;
-            list.LoadCommand.Execute( null );
+            Open( (ViewModelBase)list, list.LoadCommand.ExecuteAsync( null ) );
         };
-        CurrentPage = editor;
+        Open( editor, loading );
+    }
+
+    // Shows the page once its data has arrived, so it does not fill in piece by piece.
+    private async void Open( ViewModelBase page, params Task[] loading )
+    {
+        var from = CurrentPage;
+        var navigation = ++_navigation;
+        IsNavigating = true;
+        await Task.WhenAll( loading );
+
+        // A newer page was requested while this one was loading.
+        if ( navigation != _navigation )
+            return;
+
+        IsNavigating = false;
+
+        // The user logged out or opened something else in the meantime.
+        if ( CurrentPage == from )
+            CurrentPage = page;
     }
 
     private void OnSessionExpired()
     {
         // A late response may arrive after the user has already logged out.
         if ( IsLoggedIn )
-            ShowLogin( "Your session has expired. Log in again." );
+            ShowLogin( UiLanguage.Text( "Your session has expired. Log in again." ) );
     }
 
     private void ShowLogin( string? message )

@@ -1,22 +1,26 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.ViewModels"
-             x:Class="IM.Client.Controls.EditorActions"
-             x:DataType="vm:EditorViewModel">
+             x:Class="IM.Client.Controls.EditorActions" x:DataType="vm:EditorViewModel">
     <StackPanel Spacing="12">
         <TextBlock Classes="error" Text="{Binding Error}"
                    IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <Button Content="Save" Classes="accent" Command="{Binding SaveCommand}" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Content="Delete" IsVisible="{Binding !IsNew}" Command="{Binding AskDeleteCommand}" />
-        </WrapPanel>
-        <StackPanel Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
-            <TextBlock Classes="error" Text="{Binding DeleteQuestion}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <Button Content="Yes, delete" Command="{Binding DeleteCommand}" />
-                <Button Content="Keep" Command="{Binding KeepItemCommand}" />
+                <Button Content="{DynamicResource L_Save}" Classes="accent" Command="{Binding SaveCommand}" />
+                <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelCommand}" />
             </WrapPanel>
-        </StackPanel>
+            <Button Grid.Column="1" Content="{DynamicResource L_Delete}" Classes="quiet danger" VerticalAlignment="Top"
+                    IsVisible="{Binding !IsNew}" Command="{Binding AskDeleteCommand}" />
+        </Grid>
+        <Border Background="{DynamicResource ErrorSoft}" CornerRadius="8" Padding="16" IsVisible="{Binding IsConfirmingDelete}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="{Binding DeleteQuestion}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="{DynamicResource L_Delete_permanently}" Classes="danger" Command="{Binding DeleteCommand}" />
+                    <Button Content="{DynamicResource L_Keep_item}" Command="{Binding KeepItemCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

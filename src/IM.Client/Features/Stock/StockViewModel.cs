@@ -1,3 +1,5 @@
+using IM.Client.Localization;
+using System.ComponentModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,6 +18,38 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
     [ObservableProperty]
     public partial string Reason { get; set; } = "";
 
+    // The stock the product would have after this movement, or null while nothing valid is chosen.
+    public long? StockAfter
+    {
+        get
+        {
+            if ( SelectedProduct is null || Quantity is null || Quantity < 1 )
+                return null;
+
+            var change = (long)Quantity;
+            if ( Direction == "Outgoing" )
+                change = -change;
+
+            return SelectedProduct.Stock + change;
+        }
+    }
+
+    public bool HasPreview => StockAfter is not null;
+    public bool IsNotEnoughStock => StockAfter < 0;
+    public bool IsBelowMinimumAfter => StockAfter >= 0 && StockAfter < SelectedProduct?.MinimumStock;
+
+    protected override void OnPropertyChanged( PropertyChangedEventArgs e )
+    {
+        base.OnPropertyChanged( e );
+        if ( e.PropertyName is nameof( SelectedProduct ) or nameof( Quantity ) or nameof( Direction ) )
+        {
+            OnPropertyChanged( nameof( StockAfter ) );
+            OnPropertyChanged( nameof( HasPreview ) );
+            OnPropertyChanged( nameof( IsNotEnoughStock ) );
+            OnPropertyChanged( nameof( IsBelowMinimumAfter ) );
+        }
+    }
+
     [RelayCommand]
     private async Task SaveAsync()
     {
@@ -28,7 +62,7 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
             var request = new StockMovementRequest( product.Id, Direction, (int)Quantity!, Reason.Trim() );
             var movement = await Api.CreateMovementAsync( request );
 
-            Message = $"Saved. {product.Name} stock is now {movement.Stock}.";
+            Message = UiLanguage.Format( "Saved. {0} stock is now {1}.", product.Name, movement.Stock );
             Quantity = 1;
             Reason = "";
         }

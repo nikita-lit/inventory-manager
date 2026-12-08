@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.History"
+             x:Class="IM.Client.Features.History.MovementsView" x:DataType="vm:MovementsViewModel">
+    <Panel>
+        <DockPanel Margin="0,16,0,0">
+            <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_stock_movements_yet}" Icon="Stock"
+                                 Description="{DynamicResource L_Deliveries__removals_and_orders_appear_here_}" IsVisible="{Binding IsEmpty}" />
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
+                <DockPanel>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Stock_movements}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Classes="change" Classes.incoming="{Binding IsIncoming}"
+                                               Text="{Binding Change}" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
+</UserControl>

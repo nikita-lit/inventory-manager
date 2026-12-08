@@ -1,0 +1,129 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:IM.Client.Controls">
+    <Style Selector="CalendarDatePicker /template/ Popup#PART_Popup">
+        <Setter Property="ShouldUseOverlayLayer" Value="True" />
+        <Setter Property="Placement" Value="BottomEdgeAlignedLeft" />
+        <Setter Property="PlacementConstraintAdjustment" Value="FlipY, SlideX, SlideY" />
+        <Setter Property="VerticalOffset" Value="6" />
+    </Style>
+    <Style Selector="CalendarDatePicker /template/ TextBox#PART_TextBox">
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="CalendarDatePicker /template/ Button#PART_Button">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="2,3,4,3" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="AutomationProperties.Name" Value="Open calendar" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="CalendarTrigger" CornerRadius="5" Background="{TemplateBinding Background}">
+                    <controls:AppIcon Kind="Calendar" Width="18" Height="18"
+                                      Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CalendarDatePicker /template/ Button#PART_Button:pointerover /template/ Border#CalendarTrigger">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="Calendar">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Margin" Value="4" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Border:not(#BackgroundLayer)">
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Border#BackgroundLayer">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Grid#PART_MonthView[IsVisible=True], CalendarItem /template/ Grid#PART_YearView[IsVisible=True]">
+        <Setter Property="MinHeight" Value="254" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Grid#PART_MonthView > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_HeaderButton">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_HeaderButton, CalendarItem /template/ Button#PART_PreviousButton, CalendarItem /template/ Button#PART_NextButton">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton > Path, CalendarItem /template/ Button#PART_NextButton > Path">
+        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="Fill" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Stretch" Value="Uniform" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton > Path">
+        <Setter Property="Data" Value="{x:Static controls:AppIcon.ChevronLeft}" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_NextButton > Path">
+        <Setter Property="Data" Value="{x:Static controls:AppIcon.ChevronRight}" />
+    </Style>
+    <Style Selector="CalendarItem /template/ Button:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="CalendarDayButton, CalendarButton">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="MinWidth" Value="40" />
+        <Setter Property="Margin" Value="1" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ContentPresenter Name="Cell" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+                                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CalendarDayButton:inactive, CalendarButton:inactive">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Opacity" Value="0.72" />
+    </Style>
+    <Style Selector="CalendarDayButton:pointerover, CalendarButton:pointerover, CalendarDayButton:pressed, CalendarButton:pressed">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="CalendarDayButton:today">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="CalendarDayButton:selected, CalendarButton:selected">
+        <Setter Property="Background" Value="#16755B" />
+        <Setter Property="BorderBrush" Value="#16755B" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="CalendarDayButton:focus-visible, CalendarButton:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="CalendarDayButton:blackout, CalendarDayButton:disabled, CalendarButton:disabled">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+</Styles>

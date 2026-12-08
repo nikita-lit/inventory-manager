@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -77,17 +78,17 @@ public partial class ProductEditorViewModel : EditorViewModel
     protected override string? Validate()
     {
         if ( string.IsNullOrWhiteSpace( Sku ) )
-            return "Enter a SKU.";
+            return UiLanguage.Text( "Enter a SKU." );
         if ( string.IsNullOrWhiteSpace( Name ) )
-            return "Enter a name.";
+            return UiLanguage.Text( "Enter a name." );
         if ( !TryParsePrice( out _ ) )
-            return "Enter a price with at most two decimals, for example 12.50.";
+            return UiLanguage.Text( "Enter a price with at most two decimals, for example 12.50." );
         if ( MinimumStock is null || MinimumStock != decimal.Truncate( MinimumStock.Value ) )
-            return "Enter a whole minimum stock.";
+            return UiLanguage.Text( "Enter a whole minimum stock." );
         if ( SelectedCategory is null )
-            return "Choose a category.";
+            return UiLanguage.Text( "Choose a category." );
         if ( SelectedSupplier is null )
-            return "Choose a supplier.";
+            return UiLanguage.Text( "Choose a supplier." );
 
         return null;
     }

@@ -1,53 +1,187 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:IM.Client.Features.Main"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="IM.Client.Features.Main.MainView"
-             x:DataType="vm:MainViewModel"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Main.MainView" x:DataType="vm:MainViewModel"
              Background="{DynamicResource PageBackground}">
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
-
-    <!-- MainView.axaml.cs switches between a fixed pane on wide screens and a menu button on narrow ones. -->
-    <SplitView x:Name="Shell" OpenPaneLength="232" PaneBackground="{DynamicResource PaneBackground}">
+    <UserControl.Styles>
+        <Style Selector="vm|MainView.compact TextBlock.navLabel, vm|MainView.compact StackPanel.fullBrand, vm|MainView.compact StackPanel.profileLabel">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="vm|MainView.compact Grid.brand">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="vm|MainView.compact Button.nav">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="vm|MainView.mobile DockPanel.page, vm|MainView.mobile StackPanel.page">
+            <Setter Property="Margin" Value="16,20" />
+        </Style>
+        <Style Selector="vm|MainView.mobile controls|ResponsiveGrid.metrics">
+            <Setter Property="ColumnSpacing" Value="12" />
+            <Setter Property="RowSpacing" Value="12" />
+        </Style>
+        <Style Selector="vm|MainView.mobile TextBlock.metric, vm|MainView.compact TextBlock.metric">
+            <Setter Property="FontSize" Value="22" />
+        </Style>
+        <Style Selector="vm|MainView.mobile Border.card:not(.listFrame)">
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style Selector="vm|MainView.mobile Border.summaryCard">
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style Selector="vm|MainView.mobile ListBox.table ListBoxItem">
+            <Setter Property="Padding" Value="12" />
+        </Style>
+        <Style Selector="vm|MainView.mobile Button:not(.nav):not(.chip):not(.rowAction):not(.sortHeader):not(.fieldAction)">
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="vm|MainView.mobile Button.chip, vm|MainView.mobile Button.rowAction">
+            <Setter Property="MinHeight" Value="36" />
+        </Style>
+        <Style Selector="vm|MainView.mobile Button.iconButton">
+            <Setter Property="Width" Value="40" />
+        </Style>
+        <Style Selector="vm|MainView.mobile WrapPanel.actions > Button:not(.iconButton)">
+            <Setter Property="Padding" Value="8,7" />
+        </Style>
+        <Style Selector="vm|MainView.hideCatalogSummary controls|ResponsiveGrid.productSummary">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="vm|MainView.short controls|ResponsiveGrid.pageHeader">
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="vm|MainView.short DockPanel.page">
+            <Setter Property="Margin" Value="16,12" />
+        </Style>
+    </UserControl.Styles>
+    <SplitView x:Name="Shell" OpenPaneLength="256" PaneBackground="{DynamicResource PaneBackground}">
         <SplitView.Pane>
-            <DockPanel x:Name="Menu" Margin="12,16">
-                <TextBlock DockPanel.Dock="Top" Text="Inventory Manager" FontSize="18" FontWeight="SemiBold"
-                           Margin="12,0,12,16" />
-                <StackPanel DockPanel.Dock="Bottom" Spacing="4">
-                    <TextBlock Classes="secondary" Text="{Binding UserLabel}" Margin="12,0" TextWrapping="Wrap" />
-                    <Button Classes="nav" Content="Log out" Command="{Binding LogoutCommand}" />
-                </StackPanel>
-                <StackPanel Spacing="2">
-                    <Button Classes="nav" Classes.active="{Binding IsProducts}" Content="Products"
-                            Command="{Binding ShowProductsCommand}" />
-                    <Button Classes="nav" Classes.active="{Binding IsCategories}" Content="Categories"
-                            IsVisible="{Binding IsAdmin}" Command="{Binding ShowCategoriesCommand}" />
-                    <Button Classes="nav" Classes.active="{Binding IsSuppliers}" Content="Suppliers"
-                            Command="{Binding ShowSuppliersCommand}" />
-                    <Button Classes="nav" Classes.active="{Binding IsStock}" Content="Stock"
-                            IsVisible="{Binding CanMoveStock}" Command="{Binding ShowStockCommand}" />
-                    <Button Classes="nav" Classes.active="{Binding IsOrder}" Content="Order"
-                            IsVisible="{Binding CanMoveStock}" Command="{Binding ShowOrderCommand}" />
-                    <Button Classes="nav" Classes.active="{Binding IsReports}" Content="Reports"
-                            IsVisible="{Binding IsAdmin}" Command="{Binding ShowReportsCommand}" />
-                    <Button Classes="nav" Classes.active="{Binding IsAccounts}" Content="Accounts"
-                            IsVisible="{Binding IsAdmin}" Command="{Binding ShowAccountsCommand}" />
-                </StackPanel>
+            <DockPanel x:Name="Menu" Margin="16,24,16,16">
+                <Grid DockPanel.Dock="Top" Classes="brand" ColumnDefinitions="Auto,*" Margin="0,0,0,20">
+                    <Border Background="#A5F0CC" CornerRadius="12" Width="44" Height="44">
+                        <controls:AppIcon Kind="Box" Width="25" Height="25" Foreground="#142A32"
+                                          VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Classes="fullBrand" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <TextBlock Text="Inventory Manager" FontSize="16" FontWeight="SemiBold" Foreground="White"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <Border DockPanel.Dock="Bottom" BorderBrush="#30464E" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                    <StackPanel Spacing="4">
+                        <Button Classes="nav" Classes.active="{Binding IsMyAccount}" Command="{Binding ShowMyAccountCommand}"
+                                ToolTip.Tip="{DynamicResource L_My_account}" AutomationProperties.Name="{DynamicResource L_My_account}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Person" Width="20" Height="20" />
+                                <StackPanel Classes="profileLabel" Spacing="2">
+                                    <TextBlock Classes="navLabel" Text="{DynamicResource L_My_account}" />
+                                    <TextBlock Classes="ellipsis" Text="{Binding UserName}" FontSize="12" MaxWidth="140" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}"
+                                ToolTip.Tip="{DynamicResource L_Settings}" AutomationProperties.Name="{DynamicResource L_Settings}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Settings" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Settings}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Command="{Binding LogoutCommand}" ToolTip.Tip="{DynamicResource L_Log_out}" AutomationProperties.Name="{DynamicResource L_Log_out}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Logout" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Log_out}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="5">
+                        <Button Classes="nav" Classes.active="{Binding IsOverview}" Command="{Binding ShowOverviewCommand}" IsVisible="{Binding CanMoveStock}"
+                                ToolTip.Tip="{DynamicResource L_Overview}" AutomationProperties.Name="{DynamicResource L_Overview}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Home" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Overview}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsProducts}" Command="{Binding ShowProductsCommand}"
+                                ToolTip.Tip="{DynamicResource L_Products}" AutomationProperties.Name="{DynamicResource L_Products}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Box" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Products}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsCategories}" Command="{Binding ShowCategoriesCommand}" IsVisible="{Binding IsAdmin}"
+                                ToolTip.Tip="{DynamicResource L_Categories}" AutomationProperties.Name="{DynamicResource L_Categories}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Categories" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Categories}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsSuppliers}" Command="{Binding ShowSuppliersCommand}"
+                                ToolTip.Tip="{DynamicResource L_Suppliers}" AutomationProperties.Name="{DynamicResource L_Suppliers}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Truck" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Suppliers}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsStock}" Command="{Binding ShowStockCommand}" IsVisible="{Binding CanMoveStock}"
+                                ToolTip.Tip="{DynamicResource L_Stock_movement}" AutomationProperties.Name="{DynamicResource L_Stock_movement}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Stock" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Stock_movement}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsOrder}" Command="{Binding ShowOrderCommand}" IsVisible="{Binding CanMoveStock}"
+                                ToolTip.Tip="{DynamicResource L_New_order}" AutomationProperties.Name="{DynamicResource L_New_order}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Order" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_New_order}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsHistory}" Command="{Binding ShowHistoryCommand}" IsVisible="{Binding CanMoveStock}"
+                                ToolTip.Tip="{DynamicResource L_History}" AutomationProperties.Name="{DynamicResource L_History}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="History" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_History}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsReports}" Command="{Binding ShowReportsCommand}" IsVisible="{Binding IsAdmin}"
+                                ToolTip.Tip="{DynamicResource L_Reports}" AutomationProperties.Name="{DynamicResource L_Reports}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Reports" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Reports}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="nav" Classes.active="{Binding IsAccounts}" Command="{Binding ShowAccountsCommand}" IsVisible="{Binding IsAdmin}"
+                                ToolTip.Tip="{DynamicResource L_Accounts}" AutomationProperties.Name="{DynamicResource L_Accounts}">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <controls:AppIcon Kind="Users" Width="20" Height="20" />
+                                <TextBlock Classes="navLabel" Text="{DynamicResource L_Accounts}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </SplitView.Pane>
-
         <DockPanel>
-            <StackPanel x:Name="TopBar" DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,8,16,0">
-                <Button Content="☰" Click="OpenMenu" AutomationProperties.Name="Menu" />
-                <TextBlock Text="Inventory Manager" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </StackPanel>
-            <ContentControl Content="{Binding CurrentPage}" />
+            <Border x:Name="TopBar" DockPanel.Dock="Top" Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1" Padding="8,6">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Button x:Name="MenuButton" Classes="quiet iconButton" MinWidth="40" Click="OpenMenu" AutomationProperties.Name="{DynamicResource L_Open_navigation}"
+                            ToolTip.Tip="{DynamicResource L_Open_navigation}">
+                        <controls:AppIcon Kind="Menu" Width="20" Height="20" />
+                    </Button>
+                    <TextBlock Grid.Column="1" Text="Inventory Manager" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+            <Panel>
+                <ContentControl Content="{Binding CurrentPage}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                <controls:LoadingIndicator IsBusy="{Binding IsNavigating}" />
+                <Border Classes="toast" IsVisible="{Binding ToastMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock Text="{Binding ToastMessage}" />
+                </Border>
+            </Panel>
         </DockPanel>
     </SplitView>
 </UserControl>

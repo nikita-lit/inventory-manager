@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -59,7 +60,7 @@ public partial class OrderViewModel : ProductFormViewModel
             var order = await Api.CreateOrderAsync( new OrderRequest( lines ) );
 
             Lines.Clear();
-            Message = $"Order created. Total: {order.Total:0.00} €.";
+            Message = UiLanguage.Format( "Order created. Total: {0:N2} €.", order.Total );
         }
         catch ( ApiException e )
         {

@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.Overview"
+             xmlns:api="using:IM.Client.Api"
+             x:Class="IM.Client.Features.Overview.OverviewView" x:DataType="vm:OverviewViewModel">
+    <Panel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Classes="page" Spacing="16">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Classes="title" Text="{DynamicResource L_Overview}" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+                <!-- Hidden until loaded, so the numbers never show zeros first. -->
+                <StackPanel Spacing="20" IsVisible="{Binding HasLoaded}">
+                    <controls:ResponsiveGrid Classes="cards metrics" Columns="4" MinimumColumnWidth="130">
+                        <Border Classes="card summaryCard">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding ProductCount}" /></StackPanel>
+                        </Border>
+                        <Border Classes="card summaryCard">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding InventoryValue, StringFormat={}{0:N2}}" /></StackPanel>
+                        </Border>
+                        <Border Classes="card summaryCard">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" /><TextBlock Classes="metric" Foreground="{DynamicResource WarningBrush}" Text="{Binding LowStockCount}" /></StackPanel>
+                        </Border>
+                        <Border Classes="card summaryCard">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Out_of_stock}" FontSize="12" /><TextBlock Classes="metric" Foreground="{DynamicResource ErrorBrush}" Text="{Binding OutOfStockCount}" /></StackPanel>
+                        </Border>
+                    </controls:ResponsiveGrid>
+
+                    <Border Classes="card" IsVisible="{Binding ShowsSales}">
+                        <StackPanel Spacing="16">
+                            <controls:ResponsiveGrid MinimumColumnWidth="210" ColumnSpacing="16" RowSpacing="8">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Sales__last_30_days}" />
+                                    <TextBlock Classes="secondary" FontSize="12" Text="{Binding SalesQuantity, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0__units_sold}" />
+                                </StackPanel>
+                                <TextBlock Classes="metric rowDetails" Text="{Binding SalesTotal, StringFormat={}{0:N2} €}"
+                                           VerticalAlignment="Center" />
+                            </controls:ResponsiveGrid>
+                            <ItemsControl ItemsSource="{Binding Sales}" Height="120" AutomationProperties.Name="Sales per day">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Panel Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                                            <Border Classes="bar" Height="{Binding Height}" VerticalAlignment="Bottom" Margin="1,0" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                                <Grid ColumnDefinitions="*,*">
+                                    <TextBlock Classes="secondary" FontSize="12" Text="{Binding FirstSaleDate, StringFormat={}{0:dd MMM}}" />
+                                    <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" HorizontalAlignment="Right"
+                                               Text="{Binding LastSaleDate, StringFormat={}{0:dd MMM}}" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <controls:ResponsiveGrid Classes="cards" MinimumColumnWidth="320">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Needs_attention}" />
+                                <controls:EmptyState Title="{DynamicResource L_Stock_is_in_good_shape}" Icon="Check"
+                                                     Description="{DynamicResource L_Every_product_is_at_or_above_its_minimum_}" IsVisible="{Binding !HasLowStock}" />
+                                <ItemsControl ItemsSource="{Binding LowStock}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="api:Product">
+                                            <Button Classes="row" CommandParameter="{Binding}"
+                                                    Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).OpenCommand}">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="secondary" FontSize="12" Text="{Binding MinimumStock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Minimum__0_}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Classes="badge" Classes.warning="{Binding IsLowStock}"
+                                                               Classes.critical="{Binding IsOutOfStock}" Text="{Binding StockLabel}" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Recent_orders}" />
+                                <controls:EmptyState Title="{DynamicResource L_No_orders_yet}" Icon="Order" Description="{DynamicResource L_New_orders_appear_here_}"
+                                                     IsVisible="{Binding !HasRecentOrders}" />
+                                <ItemsControl ItemsSource="{Binding RecentOrders}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="api:OrderResponse">
+                                            <Button Classes="row" Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).OpenOrdersCommand}"
+                                                    AutomationProperties.Name="Open order history">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="{Binding Number, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Order__0_}" FontWeight="SemiBold" />
+                                                        <TextBlock Classes="secondary" FontSize="12"
+                                                                   Text="{Binding CreatedAt.LocalDateTime, StringFormat={}{0:dd.MM.yyyy HH:mm}}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </controls:ResponsiveGrid>
+
+                    <Border Classes="card">
+                        <StackPanel Spacing="12">
+                            <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Latest_stock_movements}" />
+                            <controls:EmptyState Title="{DynamicResource L_No_movements_yet}" Icon="Stock" Description="{DynamicResource L_Deliveries__removals_and_orders_appear_here_}"
+                                                 IsVisible="{Binding !HasRecentMovements}" />
+                            <ItemsControl ItemsSource="{Binding RecentMovements}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="api:StockMovementInfo">
+                                        <Button Classes="row" CommandParameter="{Binding}"
+                                                Command="{Binding $parent[UserControl].((vm:OverviewViewModel)DataContext).OpenMovementCommand}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding WhenAndSource}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Classes="change" Classes.incoming="{Binding IsIncoming}"
+                                                           Text="{Binding Change}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
+</UserControl>

@@ -1,45 +1,59 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Reports"
-             x:Class="IM.Client.Features.Reports.LowStockReportsView"
-             x:DataType="vm:LowStockReportsViewModel">
-    <ScrollViewer>
-        <StackPanel Spacing="12" Margin="0,8,0,0">
-            <Button Content="Refresh" Command="{Binding LoadCommand}" />
-            <TextBlock Classes="error" Text="{Binding Error}"
-                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <TextBlock Text="There are no reports yet. They are made every night."
-                       TextWrapping="Wrap" IsVisible="{Binding IsEmpty}" />
-            <ListBox Classes="cards" ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" MaxHeight="240"
-                     AutomationProperties.Name="Reports">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock>
-                            <Run Text="{Binding CreatedAt.LocalDateTime, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
-                            <Run Text="{Binding ItemCount, StringFormat=· {0} products}" />
-                        </TextBlock>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-            <TextBlock Text="All products were above the minimum."
-                       IsVisible="{Binding IsReportEmpty}" />
-            <ItemsControl ItemsSource="{Binding Report.Items}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,4">
-                            <StackPanel>
-                                <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Classes="secondary" Text="{Binding Sku}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="{Binding Stock, StringFormat=Stock: {0}}" TextAlignment="Right" />
-                                <TextBlock Classes="secondary" TextAlignment="Right"
-                                           Text="{Binding MinimumStock, StringFormat=Minimum: {0}}" />
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-    </ScrollViewer>
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Reports.LowStockReportsView" x:DataType="vm:LowStockReportsViewModel">
+    <Panel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="16" Margin="0,16,0,4">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Inventory_snapshots}" />
+                        <TextBlock Classes="secondary" Text="{DynamicResource L_Nightly_reports_of_products_below_their_minimum_stock_}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}" VerticalAlignment="Center">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </Grid>
+                <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <controls:EmptyState Title="{DynamicResource L_No_snapshots_yet}" Description="{DynamicResource L_Reports_are_generated_every_night__Your_first_snapshot_will_appear_here_}" Icon="Reports" IsVisible="{Binding IsEmpty}" />
+                <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasReports}">
+                <ListBox Classes="table clickable" ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" MaxHeight="240" AutomationProperties.Name="{DynamicResource L_Reports}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding CreatedAt.LocalDateTime, StringFormat={}{0:dd MMM yyyy}}" FontWeight="SemiBold" />
+                                    <TextBlock Classes="secondary" FontSize="12" Text="{Binding CreatedAt.LocalDateTime, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Generated_at__0_HH_mm_}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="badge warning" Text="{Binding ItemCount, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0__products}" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                </Border>
+                <controls:EmptyState Title="{DynamicResource L_Stock_is_in_good_shape}" Description="{DynamicResource L_Every_product_in_this_snapshot_was_at_or_above_its_minimum_}" Icon="Check" IsVisible="{Binding IsReportEmpty}" />
+                <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasReportItems}">
+                <ListBox Classes="table" ItemsSource="{Binding Report.Items}" AutomationProperties.Name="Products below minimum">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                                <controls:ResponsiveGrid MinimumColumnWidth="220" ColumnSpacing="16" RowSpacing="12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Classes="secondary" Text="{Binding Sku}" FontSize="12" />
+                                    </StackPanel>
+                                    <WrapPanel Classes="rowDetails" ItemSpacing="12" LineSpacing="8" VerticalAlignment="Center">
+                                        <TextBlock Classes="badge warning" Text="{Binding Stock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0__in_stock}" />
+                                        <TextBlock Classes="secondary" FontSize="12" Text="{Binding MinimumStock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Minimum__0_}" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                </controls:ResponsiveGrid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
 </UserControl>

@@ -1,31 +1,49 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Accounts"
-             x:Class="IM.Client.Features.Accounts.AccountsView"
-             x:DataType="vm:AccountsViewModel">
-    <DockPanel Margin="16">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Content="Add worker" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}" />
-                <Button Content="Refresh" Command="{Binding LoadCommand}" />
-            </StackPanel>
-            <TextBlock Classes="title" Text="Accounts" />
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Accounts.AccountsView" x:DataType="vm:AccountsViewModel">
+    <Panel>
+        <DockPanel Classes="page">
+            <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="310">
+                <TextBlock Classes="title" Text="{DynamicResource L_Accounts}" />
+                <WrapPanel Classes="actions">
+                    <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_worker}" /></StackPanel>
+                    </Button>
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <TextBox DockPanel.Dock="Top" Classes="listSearch" Text="{Binding Search, Delay=175}" PlaceholderText="{DynamicResource L_Username_or_role}"
+                     AutomationProperties.Name="{DynamicResource L_Search_accounts}">
+                <TextBox.InnerLeftContent>
+                    <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_accounts_found}" Description="{DynamicResource L_Try_a_different_search_or_add_a_worker_account_}" Icon="Users" IsVisible="{Binding IsEmpty}" />
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
+                <DockPanel>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Accounts}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="44,*" ColumnSpacing="16">
+                                    <Border Classes="iconTile" VerticalAlignment="Center"><controls:AppIcon Kind="Users" /></Border>
+                                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Classes="badge" Text="{Binding RoleLabel}" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
         </DockPanel>
-        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
-        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock DockPanel.Dock="Top" Text="There are no accounts yet." IsVisible="{Binding IsEmpty}" />
-        <ListBox Classes="cards" ItemsSource="{Binding Items}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Role}" VerticalAlignment="Center" />
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </DockPanel>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
 </UserControl>

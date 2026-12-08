@@ -2,25 +2,34 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Accounts"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Accounts.AccountEditorView"
-             x:DataType="vm:AccountEditorViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
-            <StackPanel.IsEnabled>
-                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="!SaveCommand.IsRunning" />
-                    <Binding Path="!DeleteCommand.IsRunning" />
-                </MultiBinding>
-            </StackPanel.IsEnabled>
+             x:Class="IM.Client.Features.Accounts.AccountEditorView" x:DataType="vm:AccountEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page editorPage" Spacing="24">
             <TextBlock Classes="title" Text="{Binding Title}" />
-            <Label Content="Username" Target="UsernameBox" />
-            <TextBox x:Name="UsernameBox" MaxLength="100" Text="{Binding Username}" />
-            <TextBlock Classes="secondary" TextWrapping="Wrap"
-                       Text="Lowercase letters, digits, dots, dashes and underscores. The account gets the warehouse worker role." />
-            <Label Content="Password" Target="PasswordBox" />
-            <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•"
-                     TextInputOptions.ContentType="Password" />
-            <controls:EditorActions Margin="0,12,0,0" />
+            <Border Classes="card">
+                <StackPanel>
+                    <StackPanel.IsEnabled>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!SaveCommand.IsRunning" />
+                            <Binding Path="!DeleteCommand.IsRunning" />
+                        </MultiBinding>
+                    </StackPanel.IsEnabled>
+                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Warehouse_worker_account}" Margin="0,0,0,12" />
+                    <StackPanel>
+                        <Label Content="{DynamicResource L_Username}" Target="UsernameBox" />
+                        <TextBox x:Name="UsernameBox" PlaceholderText="{DynamicResource L_e_g__alex_smith}" MaxLength="100" Text="{Binding Username}" />
+                        <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" Text="{DynamicResource L_Use_lowercase_letters__digits__dots__dashes_or_underscores_}" />
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="{DynamicResource L_Password}" Target="PasswordBox" />
+                        <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" TextInputOptions.ContentType="Password" />
+                        <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" Text="{DynamicResource L_At_least_8_characters_}" />
+                    </StackPanel>
+                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,20,0,0">
+                        <controls:EditorActions />
+                    </Border>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
