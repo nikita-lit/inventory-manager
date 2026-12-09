@@ -378,32 +378,7 @@
             </Border>
             <Panel>
                 <!-- Dots in the empty margins beside the centred page; they fade out before the content. -->
-                <Panel x:Name="Backdrop" IsHitTestVisible="False">
-                    <Panel.Background>
-                        <DrawingBrush TileMode="Tile" DestinationRect="0,0,22,22" Stretch="None">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H22 V22 H0 Z" />
-                                    <GeometryDrawing Brush="{DynamicResource BackdropDot}">
-                                        <GeometryDrawing.Geometry>
-                                            <EllipseGeometry Center="11,11" RadiusX="1.1" RadiusY="1.1" />
-                                        </GeometryDrawing.Geometry>
-                                    </GeometryDrawing>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                    </Panel.Background>
-                    <Panel.OpacityMask>
-                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                            <GradientStop Offset="0" Color="#FF000000" />
-                            <GradientStop Offset="0.1" Color="#99000000" />
-                            <GradientStop Offset="0.17" Color="#00000000" />
-                            <GradientStop Offset="0.83" Color="#00000000" />
-                            <GradientStop Offset="0.9" Color="#99000000" />
-                            <GradientStop Offset="1" Color="#FF000000" />
-                        </LinearGradientBrush>
-                    </Panel.OpacityMask>
-                </Panel>
+                <controls:DotBackdrop x:Name="Backdrop" Edges="True" DotBrush="{DynamicResource BackdropDot}" />
                 <!-- Full width, so scroll bars sit at the window edge; each page centres itself. -->
                 <ContentControl Content="{Binding CurrentPage}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                 <controls:LoadingIndicator IsBusy="{Binding IsNavigating}" />

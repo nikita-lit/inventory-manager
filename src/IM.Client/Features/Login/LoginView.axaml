@@ -17,20 +17,7 @@
             <!-- A brand panel: the name, one line, and a preview of the app instead of a stock picture. Always dark. -->
             <Border x:Name="Story" Background="#111113">
                 <Panel>
-                    <Panel.Background>
-                        <DrawingBrush TileMode="Tile" DestinationRect="0,0,24,24" Stretch="None">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z" />
-                                    <GeometryDrawing Brush="#232328">
-                                        <GeometryDrawing.Geometry>
-                                            <EllipseGeometry Center="12,12" RadiusX="1.2" RadiusY="1.2" />
-                                        </GeometryDrawing.Geometry>
-                                    </GeometryDrawing>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                    </Panel.Background>
+                    <controls:DotBackdrop DotBrush="#232328" />
                     <Grid RowDefinitions="Auto,*" Margin="48,40">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <Border Background="#2563EB" CornerRadius="12" Width="44" Height="44">
@@ -67,8 +54,7 @@
                                         </StackPanel>
                                     </Border>
                                     <Border Width="250" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#1C1C20"
-                                            BorderBrush="#3A3A40" BorderThickness="1" CornerRadius="14" Padding="18,16"
-                                            BoxShadow="0 16 40 0 #80000000">
+                                            BorderBrush="#3A3A40" BorderThickness="1" CornerRadius="14" Padding="18,16">
                                         <StackPanel Spacing="10">
                                             <TextBlock Text="{DynamicResource L_Needs_attention}" Foreground="#A1A1AA" FontSize="12" />
                                             <ItemsControl ItemsSource="{Binding Preview.LowStock}">
