@@ -3,6 +3,27 @@
              xmlns:controls="using:IM.Client.Controls"
              xmlns:vm="using:IM.Client.Features.History"
              x:Class="IM.Client.Features.History.HistoryView" x:DataType="vm:HistoryViewModel">
+    <UserControl.Styles>
+        <!-- The second row is empty while the chips sit on the right, so it gets no spacing then. -->
+        <Style Selector="Grid.historyFilters">
+            <Setter Property="ColumnSpacing" Value="16" />
+            <Setter Property="RowSpacing" Value="0" />
+        </Style>
+        <Style Selector="WrapPanel.historyChips">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <ContainerQuery Name="historyFilters" Query="max-width:760">
+            <Style Selector="Grid.historyFilters">
+                <Setter Property="ColumnSpacing" Value="0" />
+                <Setter Property="RowSpacing" Value="8" />
+            </Style>
+            <Style Selector="WrapPanel.historyChips">
+                <Setter Property="Grid.Column" Value="0" />
+                <Setter Property="Grid.ColumnSpan" Value="2" />
+                <Setter Property="Grid.Row" Value="1" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
     <DockPanel Classes="page">
         <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="310">
             <StackPanel Spacing="4">
@@ -19,9 +40,10 @@
                 </Button>
             </WrapPanel>
         </controls:ResponsiveGrid>
-        <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16">
-            <StackPanel Spacing="8">
-                <controls:ResponsiveGrid Columns="3" MinimumColumnWidth="170" ColumnSpacing="8" RowSpacing="8">
+        <!-- One row like the products filters: search and dates on the left, direction chips on the right; narrow screens move the chips below. -->
+        <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16" Container.Name="historyFilters" Container.Sizing="Width">
+            <Grid Classes="historyFilters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <controls:ResponsiveGrid Columns="3" MinimumColumnWidth="180" FirstColumnWeight="2" ColumnSpacing="8" RowSpacing="8">
                     <TextBox Text="{Binding Search, Delay=300}" PlaceholderText="{DynamicResource L_Product__SKU_or_order_number}"
                              AutomationProperties.Name="{DynamicResource L_Search_history}" VerticalAlignment="Center">
                         <TextBox.InnerLeftContent>
@@ -35,8 +57,7 @@
                                         DisplayDateStart="{Binding From}" PlaceholderText="{DynamicResource L_End_date}"
                                         AutomationProperties.Name="{DynamicResource L_To}" HorizontalAlignment="Stretch" />
                 </controls:ResponsiveGrid>
-                <!-- Orders have no direction, so the chips belong to the movements tab only. -->
-                <WrapPanel ItemSpacing="6" LineSpacing="6" IsVisible="{Binding IsMovementsTab}">
+                <WrapPanel Classes="historyChips" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Center" IsVisible="{Binding IsMovementsTab}">
                     <Button Classes="chip" Classes.active="{Binding Movements.IsAllShown}" Content="{DynamicResource L_All}"
                             Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="All" />
                     <Button Classes="chip" Classes.active="{Binding Movements.IsIncomingShown}" Content="{DynamicResource L_Incoming}"
@@ -44,7 +65,7 @@
                     <Button Classes="chip" Classes.active="{Binding Movements.IsOutgoingShown}" Content="{DynamicResource L_Outgoing}"
                             Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="Outgoing" />
                 </WrapPanel>
-            </StackPanel>
+            </Grid>
         </Border>
         <TabControl Classes="workspaceTabs" x:Name="Tabs" SelectedIndex="{Binding SelectedTab}">
             <TabItem Header="{DynamicResource L_Stock_movements}" Content="{Binding Movements}" />

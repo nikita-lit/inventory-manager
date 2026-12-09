@@ -49,15 +49,16 @@ public partial class MainView : UserControl
             UpdateShell();
     }
 
+    // Tablets and wider get the menu as a header; phones keep the drawer behind the menu button.
     private void UpdateShell()
     {
         _layout = GetLayout( Bounds.Width );
         var loggedIn = _viewModel?.IsLoggedIn == true;
         Classes.Set( "compact", loggedIn && _layout == 1 );
-        Shell.OpenPaneLength = _layout == 1 ? 84 : 256;
-        Shell.DisplayMode = loggedIn && _layout > 0 ? SplitViewDisplayMode.Inline : SplitViewDisplayMode.Overlay;
-        Shell.IsPaneOpen = loggedIn && _layout > 0;
-        // On wider screens the menu and the page title already show where the user is.
+        Shell.OpenPaneLength = 256;
+        Shell.DisplayMode = SplitViewDisplayMode.Overlay;
+        Shell.IsPaneOpen = false;
+        Header.IsVisible = loggedIn && _layout > 0;
         TopBar.IsVisible = loggedIn && _layout == 0;
         MenuButton.IsVisible = _layout == 0;
     }

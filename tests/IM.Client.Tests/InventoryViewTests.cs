@@ -230,6 +230,24 @@ public class InventoryViewTests
     }
 
     [Fact]
+    public void Order_list_adds_products_and_the_steppers_change_the_quantity()
+    {
+        var saw = Hammer with { Id = Guid.NewGuid(), Sku = "SAW-1", Name = "Saw" };
+        var order = new OrderViewModel( new ApiClient() ) { Products = [Hammer, saw] };
+
+        order.Search = "saw";
+        Assert.Equal( saw, Assert.Single( order.Matches ) );
+        order.AddProductCommand.Execute( saw );
+        order.AddProductCommand.Execute( saw );
+        Assert.Equal( 2, Assert.Single( order.Lines ).Quantity );
+
+        order.DecreaseCommand.Execute( order.Lines[0] );
+        Assert.Equal( 1, order.Lines[0].Quantity );
+        order.DecreaseCommand.Execute( order.Lines[0] );
+        Assert.Empty( order.Lines );
+    }
+
+    [Fact]
     public void Order_line_warns_when_quantity_exceeds_stock()
     {
         Assert.False( new OrderLine( Hammer, 10 ).IsOverStock );

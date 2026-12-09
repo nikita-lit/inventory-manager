@@ -4,14 +4,11 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Products.ProductEditorView" x:DataType="vm:ProductEditorViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <!-- In the centred page column like the other pages. -->
         <Grid MaxWidth="1344">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="984" />
-            </Grid.ColumnDefinitions>
             <StackPanel Classes="page editorPage" Spacing="24">
                 <TextBlock Classes="title" Text="{Binding Title}" />
-                <Border Classes="card">
+                <Border Classes="card" Padding="0">
                     <StackPanel>
                         <StackPanel.IsEnabled>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -19,35 +16,69 @@
                                 <Binding Path="!DeleteCommand.IsRunning" />
                             </MultiBinding>
                         </StackPanel.IsEnabled>
-                        <controls:ResponsiveGrid MinimumColumnWidth="260" ColumnSpacing="24" RowSpacing="8">
-                            <StackPanel>
-                                <Label Content="SKU" Target="SkuBox" />
-                                <TextBox x:Name="SkuBox" PlaceholderText="{DynamicResource L_e_g__PRD_001}" MaxLength="50" Text="{Binding Sku}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Product_name}" Target="NameBox" />
-                                <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Unit_price___}" Target="PriceBox" />
-                                <TextBox x:Name="PriceBox" PlaceholderText="0.00" MaxLength="13" Text="{Binding Price}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Minimum_stock}" Target="MinimumStockBox" />
-                                <NumericUpDown x:Name="MinimumStockBox" Value="{Binding MinimumStock}" Minimum="0" Maximum="2147483647" FormatString="0" ParsingNumberStyle="Integer" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Category}" Target="CategoryBox" />
-                                <ComboBox x:Name="CategoryBox" PlaceholderText="{DynamicResource L_Select_a_category}" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Supplier}" Target="SupplierBox" />
-                                <ComboBox x:Name="SupplierBox" PlaceholderText="{DynamicResource L_Select_a_supplier}" ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}" DisplayMemberBinding="{Binding Name}" />
-                            </StackPanel>
-                        </controls:ResponsiveGrid>
-                        <Button Content="{DynamicResource L_Load_current_values}" Margin="0,16,0,0" Command="{Binding ShowNewerCommand}"
-                                IsVisible="{Binding NewerProduct, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,20,0,0">
+                        <Border Classes="formSection">
+                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
+                                <StackPanel Classes="sectionIntro">
+                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Details}" />
+                                    <TextBlock Classes="secondary" Text="{DynamicResource L_How_the_product_appears_in_lists__orders_and_reports_}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16">
+                                        <StackPanel>
+                                            <Label Content="SKU" Target="SkuBox" />
+                                            <TextBox x:Name="SkuBox" PlaceholderText="{DynamicResource L_e_g__PRD_001}" MaxLength="50" Text="{Binding Sku}" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <Label Content="{DynamicResource L_Product_name}" Target="NameBox" />
+                                            <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </controls:ResponsiveGrid>
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
+                        </Border>
+                        <Border Classes="formSection">
+                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
+                                <StackPanel Classes="sectionIntro">
+                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Price_and_stock}" />
+                                    <TextBlock Classes="secondary" Text="{DynamicResource L_Below_its_minimum_a_product_shows_up_under_Needs_attention_}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16">
+                                        <StackPanel>
+                                            <Label Content="{DynamicResource L_Unit_price___}" Target="PriceBox" />
+                                            <TextBox x:Name="PriceBox" PlaceholderText="0.00" MaxLength="13" Text="{Binding Price}" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <Label Content="{DynamicResource L_Minimum_stock}" Target="MinimumStockBox" />
+                                            <NumericUpDown x:Name="MinimumStockBox" Value="{Binding MinimumStock}" Minimum="0" Maximum="2147483647" FormatString="0" ParsingNumberStyle="Integer" />
+                                        </StackPanel>
+                                    </controls:ResponsiveGrid>
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
+                        </Border>
+                        <Border Classes="formSection">
+                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
+                                <StackPanel Classes="sectionIntro">
+                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Classification}" />
+                                    <TextBlock Classes="secondary" Text="{DynamicResource L_Used_for_filters__reports_and_supplier_pages_}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16">
+                                        <StackPanel>
+                                            <Label Content="{DynamicResource L_Category}" Target="CategoryBox" />
+                                            <ComboBox x:Name="CategoryBox" PlaceholderText="{DynamicResource L_Select_a_category}" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <Label Content="{DynamicResource L_Supplier}" Target="SupplierBox" />
+                                            <ComboBox x:Name="SupplierBox" PlaceholderText="{DynamicResource L_Select_a_supplier}" ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}" DisplayMemberBinding="{Binding Name}" />
+                                        </StackPanel>
+                                    </controls:ResponsiveGrid>
+                                    <Button Content="{DynamicResource L_Load_current_values}" Margin="0,16,0,0" Command="{Binding ShowNewerCommand}"
+                                            IsVisible="{Binding NewerProduct, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
+                        </Border>
+                        <Border Classes="formFooter">
                             <controls:EditorActions />
                         </Border>
                     </StackPanel>

@@ -95,9 +95,9 @@ public sealed record PdfTable( string Title, PdfColumn[] Columns, IReadOnlyList<
             // Assign before drawing so the helpers use this page's canvas.
             page = document.BeginPage( PageWidth, PageHeight );
             pageNumber++;
-            DrawText( "Inventory Manager", Margin, 41, heading, "#16755B" );
-            DrawText( Title, Margin, 76, title, "#142A32" );
-            Fill( Margin, 91, PageWidth - 2 * Margin, 26, "#142A32" );
+            DrawText( "Inventory Manager", Margin, 41, heading, "#2563EB" );
+            DrawText( Title, Margin, 76, title, "#18181B" );
+            Fill( Margin, 91, PageWidth - 2 * Margin, 26, "#18181B" );
             var x = Margin;
             for ( var i = 0; i < Columns.Length; i++ )
             {

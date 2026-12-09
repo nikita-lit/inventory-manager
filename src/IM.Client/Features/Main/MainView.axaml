@@ -43,7 +43,7 @@
         <Style Selector="vm|MainView.mobile Button:not(.nav):not(.chip):not(.rowAction):not(.sortHeader):not(.fieldAction)">
             <Setter Property="MinHeight" Value="40" />
         </Style>
-        <Style Selector="vm|MainView.mobile Button.chip, vm|MainView.mobile Button.rowAction">
+        <Style Selector="vm|MainView.mobile Button.rowAction">
             <Setter Property="MinHeight" Value="36" />
         </Style>
         <Style Selector="vm|MainView.mobile Button.iconButton">
@@ -59,6 +59,17 @@
         <Style Selector="vm|MainView.short TextBlock.pageSubtitle">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <!-- Landscape phones: a tighter header, so the page keeps its height. -->
+        <Style Selector="vm|MainView.short Grid.headerRow">
+            <Setter Property="Margin" Value="16,2" />
+        </Style>
+        <Style Selector="vm|MainView.short Button.groupLink">
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Padding" Value="10,4" />
+        </Style>
+        <Style Selector="vm|MainView.short Button.subTab">
+            <Setter Property="Padding" Value="12,6" />
+        </Style>
         <Style Selector="vm|MainView.short controls|ResponsiveGrid.pageHeader">
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
@@ -70,8 +81,8 @@
         <SplitView.Pane>
             <DockPanel x:Name="Menu" Margin="16,24,16,16">
                 <Grid DockPanel.Dock="Top" Classes="brand" ColumnDefinitions="Auto,*" Margin="0,0,0,20">
-                    <Border Background="#A5F0CC" CornerRadius="12" Width="44" Height="44">
-                        <controls:AppIcon Kind="Box" Width="25" Height="25" Foreground="#142A32"
+                    <Border Background="#2563EB" CornerRadius="12" Width="44" Height="44">
+                        <controls:AppIcon Kind="Logo" Width="25" Height="25" Foreground="#FFFFFF"
                                           VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Classes="fullBrand" VerticalAlignment="Center" Margin="12,0,0,0">
@@ -79,7 +90,7 @@
                                    TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
-                <Border DockPanel.Dock="Bottom" BorderBrush="#30464E" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                <Border DockPanel.Dock="Bottom" BorderBrush="#2E2E33" BorderThickness="0,1,0,0" Padding="0,8,0,0">
                     <StackPanel Spacing="4">
                         <Button Classes="nav" Classes.active="{Binding IsMyAccount}" Command="{Binding ShowMyAccountCommand}"
                                 ToolTip.Tip="{DynamicResource L_My_account}" AutomationProperties.Name="{DynamicResource L_My_account}">
@@ -189,27 +200,69 @@
                     <TextBlock Grid.Column="1" Text="Inventory Manager" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                 </Grid>
             </Border>
+            <!-- Tablets and wider: the menu as a header. Groups on top, the open group's pages as tabs below. -->
+            <Border x:Name="Header" DockPanel.Dock="Top" Classes="appHeader">
+                <StackPanel>
+                    <Grid Classes="headerRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24" Margin="24,10">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Border Background="#2563EB" CornerRadius="8" Width="30" Height="30">
+                                <controls:AppIcon Kind="Logo" Width="18" Height="18" Foreground="#FFFFFF" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel Classes="fullBrand" VerticalAlignment="Center">
+                                <TextBlock Text="Inventory Manager" FontSize="15" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Button Classes="groupLink" Classes.active="{Binding IsOverview}" Content="{DynamicResource L_Overview}"
+                                    Command="{Binding ShowOverviewCommand}" IsVisible="{Binding CanMoveStock}" />
+                            <Button Classes="groupLink" Classes.active="{Binding IsCatalog}" Content="{DynamicResource L_Catalog}"
+                                    Command="{Binding ShowProductsCommand}" />
+                            <Button Classes="groupLink" Classes.active="{Binding IsOperations}" Content="{DynamicResource L_Operations}"
+                                    Command="{Binding ShowStockCommand}" IsVisible="{Binding CanMoveStock}" />
+                            <Button Classes="groupLink" Classes.active="{Binding IsReports}" Content="{DynamicResource L_Reports}"
+                                    Command="{Binding ShowReportsCommand}" IsVisible="{Binding IsAdmin}" />
+                            <Button Classes="groupLink" Classes.active="{Binding IsAccounts}" Content="{DynamicResource L_Accounts}"
+                                    Command="{Binding ShowAccountsCommand}" IsVisible="{Binding IsAdmin}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="groupLink" Classes.active="{Binding IsMyAccount}" Command="{Binding ShowMyAccountCommand}"
+                                    ToolTip.Tip="{DynamicResource L_My_account}" AutomationProperties.Name="{DynamicResource L_My_account}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border Classes="avatar"><controls:AppIcon Kind="Person" Width="16" Height="16" /></Border>
+                                    <StackPanel Classes="profileLabel" VerticalAlignment="Center">
+                                        <TextBlock Classes="ellipsis" Text="{Binding UserName}" MaxWidth="140" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="quiet iconButton" Classes.active="{Binding IsSettings}" Command="{Binding ShowSettingsCommand}"
+                                    ToolTip.Tip="{DynamicResource L_Settings}" AutomationProperties.Name="{DynamicResource L_Settings}">
+                                <controls:AppIcon Kind="Settings" Width="18" Height="18" />
+                            </Button>
+                            <Button Classes="quiet iconButton" Command="{Binding LogoutCommand}"
+                                    ToolTip.Tip="{DynamicResource L_Log_out}" AutomationProperties.Name="{DynamicResource L_Log_out}">
+                                <controls:AppIcon Kind="Logout" Width="18" Height="18" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" IsVisible="{Binding HasSubTabs}">
+                        <Panel Margin="12,0">
+                            <StackPanel Orientation="Horizontal" IsVisible="{Binding IsCatalog}">
+                                <Button Classes="subTab" Classes.active="{Binding IsProducts}" Content="{DynamicResource L_Products}" Command="{Binding ShowProductsCommand}" />
+                                <Button Classes="subTab" Classes.active="{Binding IsCategories}" Content="{DynamicResource L_Categories}" Command="{Binding ShowCategoriesCommand}"
+                                        IsVisible="{Binding IsAdmin}" />
+                                <Button Classes="subTab" Classes.active="{Binding IsSuppliers}" Content="{DynamicResource L_Suppliers}" Command="{Binding ShowSuppliersCommand}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" IsVisible="{Binding IsOperations}">
+                                <Button Classes="subTab" Classes.active="{Binding IsStock}" Content="{DynamicResource L_Stock_movement}" Command="{Binding ShowStockCommand}" />
+                                <Button Classes="subTab" Classes.active="{Binding IsOrder}" Content="{DynamicResource L_New_order}" Command="{Binding ShowOrderCommand}" />
+                                <Button Classes="subTab" Classes.active="{Binding IsHistory}" Content="{DynamicResource L_History}" Command="{Binding ShowHistoryCommand}" />
+                            </StackPanel>
+                        </Panel>
+                    </Border>
+                </StackPanel>
+            </Border>
             <Panel>
-                <!-- Wide windows: a dotted backdrop on both sides of the centred page column, so the sides read as a frame, not as empty space. -->
-                <Panel Classes="backdrop" IsVisible="{Binding IsLoggedIn}">
-                    <Panel.Background>
-                        <DrawingBrush TileMode="Tile" DestinationRect="0,0,20,20" Stretch="None">
-                            <DrawingBrush.Drawing>
-                                <DrawingGroup>
-                                    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H20 V20 H0 Z" />
-                                    <GeometryDrawing Brush="{DynamicResource CardBorder}">
-                                        <GeometryDrawing.Geometry>
-                                            <EllipseGeometry Center="10,10" RadiusX="1.3" RadiusY="1.3" />
-                                        </GeometryDrawing.Geometry>
-                                    </GeometryDrawing>
-                                </DrawingGroup>
-                            </DrawingBrush.Drawing>
-                        </DrawingBrush>
-                    </Panel.Background>
-                    <!-- The page column: 1280 px plus the page margins, the same width the pages limit themselves to. -->
-                    <Border MaxWidth="1344" Background="{DynamicResource PageBackground}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1,0" />
-                </Panel>
-                <!-- Full width, so scroll bars sit at the window edge; each page centres itself in the column. -->
+                <!-- Full width, so scroll bars sit at the window edge; each page centres itself. -->
                 <ContentControl Content="{Binding CurrentPage}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
                 <controls:LoadingIndicator IsBusy="{Binding IsNavigating}" />
                 <Border Classes="toast" IsVisible="{Binding ToastMessage, Converter={x:Static ObjectConverters.IsNotNull}}">

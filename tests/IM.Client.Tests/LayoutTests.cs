@@ -77,8 +77,8 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
                 {
                     var card = pageView.GetVisualDescendants().OfType<Border>().Single( border => border.Classes.Contains( "card" ) );
                     var title = pageView.GetVisualDescendants().OfType<TextBlock>().Single( text => text.Classes.Contains( "title" ) );
-                    // Editors sit next to the menu like the other pages, at most 920 px wide.
-                    Assert.True( card.Bounds.Width <= 920, $"{name}: the card is {card.Bounds.Width} px wide." );
+                    // Editors use the page column like the other pages, at most 1280 px wide.
+                    Assert.True( card.Bounds.Width <= 1280, $"{name}: the card is {card.Bounds.Width} px wide." );
                     Assert.Equal( title.TranslatePoint( default, window )!.Value.X, card.TranslatePoint( default, window )!.Value.X, 1 );
                 }
                 if ( name == "products" )
@@ -122,10 +122,10 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     }, CancellationToken.None );
 
     [Theory]
-    [InlineData( 390, 0, 256 )]
-    [InlineData( 800, 1, 84 )]
-    [InlineData( 1280, 2, 256 )]
-    public Task Navigation_adapts_and_keeps_mobile_drawer_open_when_keyboard_resizes( int width, int layout, int paneWidth ) => fixture.Session.Dispatch( () =>
+    [InlineData( 390, 0 )]
+    [InlineData( 800, 1 )]
+    [InlineData( 1280, 2 )]
+    public Task Navigation_adapts_and_keeps_mobile_drawer_open_when_keyboard_resizes( int width, int layout ) => fixture.Session.Dispatch( () =>
     {
         var model = CreateShellModel();
         model.CurrentPage = new ProductsViewModel( new ApiClient(), null );
@@ -137,12 +137,18 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
             Pump();
             var split = view.FindControl<SplitView>( "Shell" )!;
             var menu = view.FindControl<Button>( "MenuButton" )!;
-            Assert.Equal( paneWidth, split.OpenPaneLength );
-            Assert.Equal( layout > 0, split.IsPaneOpen );
+            // Tablets and wider: the menu is a header; phones: a drawer behind the menu button.
+            var header = view.FindControl<Border>( "Header" )!;
+            Assert.False( split.IsPaneOpen );
             Assert.Equal( layout == 0, menu.IsVisible );
+            Assert.Equal( layout > 0, header.IsVisible );
             Assert.Equal( layout == 1, view.Classes.Contains( "compact" ) );
-            foreach ( var label in view.GetVisualDescendants().OfType<TextBlock>().Where( label => label.Classes.Contains( "navLabel" ) ) )
-                Assert.Equal( layout != 1, label.IsVisible );
+            if ( layout > 0 )
+            {
+                // Products belongs to the catalog group, so the catalog's tabs show under the groups.
+                Assert.True( model.IsCatalog );
+                Assert.True( header.GetVisualDescendants().OfType<Button>().Single( b => b.Classes.Contains( "subTab" ) && b.Classes.Contains( "active" ) ).IsEffectivelyVisible );
+            }
             if ( layout == 0 )
             {
                 menu.RaiseEvent( new RoutedEventArgs( Button.ClickEvent ) );
@@ -170,6 +176,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
             Assert.IsType<LoginViewModel>( model.CurrentPage );
             Assert.False( split.IsPaneOpen );
             Assert.False( view.FindControl<Border>( "TopBar" )!.IsVisible );
+            Assert.False( header.IsVisible );
         }
         finally { window.Close(); }
     }, CancellationToken.None );
@@ -240,11 +247,11 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
             Pump();
             var border = Assert.IsType<Border>( popup.Child );
             var background = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>( border.Background );
-            Assert.Equal( Avalonia.Media.Color.Parse( "#1B2733" ), background.Color );
+            Assert.Equal( Avalonia.Media.Color.Parse( "#18181B" ), background.Color );
             var selected = border.GetVisualDescendants().OfType<ComboBoxItem>().Single( item => item.IsSelected );
             var surface = selected.GetTemplateDescendants().OfType<ContentPresenter>().Single();
             var highlight = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>( surface.Background );
-            Assert.Equal( Avalonia.Media.Color.Parse( "#213E37" ), highlight.Color );
+            Assert.Equal( Avalonia.Media.Color.Parse( "#1E2A44" ), highlight.Color );
             SaveSnapshot( window, "dropdown-dark" );
         }
         finally { window.Close(); }

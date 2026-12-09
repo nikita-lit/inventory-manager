@@ -65,18 +65,41 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
     </Style>
-    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton > Path, CalendarItem /template/ Button#PART_NextButton > Path">
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="Fill" Value="{DynamicResource TextSecondary}" />
-        <Setter Property="Width" Value="9" />
-        <Setter Property="Height" Value="14" />
-        <Setter Property="Stretch" Value="Uniform" />
+    <!-- Own templates for the month arrows: the theme's arrows sat higher than the month name and were drawn smaller. -->
+    <Style Selector="CalendarItem /template/ Button#PART_HeaderButton">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton > Path">
-        <Setter Property="Data" Value="{x:Static controls:AppIcon.ChevronLeft}" />
+    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton, CalendarItem /template/ Button#PART_NextButton">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="CalendarItem /template/ Button#PART_NextButton > Path">
-        <Setter Property="Data" Value="{x:Static controls:AppIcon.ChevronRight}" />
+    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                    <Path Data="{x:Static controls:AppIcon.ChevronUp}" Fill="{DynamicResource TextSecondary}" Stretch="Uniform"
+                          Width="12" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_NextButton">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                    <Path Data="{x:Static controls:AppIcon.ChevronDown}" Fill="{DynamicResource TextSecondary}" Stretch="Uniform"
+                          Width="12" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CalendarItem /template/ Button#PART_PreviousButton:pointerover, CalendarItem /template/ Button#PART_NextButton:pointerover">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
     </Style>
     <Style Selector="CalendarItem /template/ Button:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
@@ -114,8 +137,8 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="CalendarDayButton:selected, CalendarButton:selected">
-        <Setter Property="Background" Value="#16755B" />
-        <Setter Property="BorderBrush" Value="#16755B" />
+        <Setter Property="Background" Value="#2563EB" />
+        <Setter Property="BorderBrush" Value="#2563EB" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Opacity" Value="1" />

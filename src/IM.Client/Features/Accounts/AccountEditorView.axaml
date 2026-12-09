@@ -4,14 +4,11 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Accounts.AccountEditorView" x:DataType="vm:AccountEditorViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <!-- In the centred page column like the other pages. -->
         <Grid MaxWidth="1344">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="984" />
-            </Grid.ColumnDefinitions>
             <StackPanel Classes="page editorPage" Spacing="24">
                 <TextBlock Classes="title" Text="{Binding Title}" />
-                <Border Classes="card">
+                <Border Classes="card" Padding="0">
                     <StackPanel>
                         <StackPanel.IsEnabled>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -19,33 +16,51 @@
                                 <Binding Path="!DeleteCommand.IsRunning" />
                             </MultiBinding>
                         </StackPanel.IsEnabled>
-                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Warehouse_worker_account}" Margin="0,0,0,12" IsVisible="{Binding IsNew}" />
-                        <StackPanel IsVisible="{Binding IsNew}">
-                            <Label Content="{DynamicResource L_Username}" Target="UsernameBox" />
-                            <TextBox x:Name="UsernameBox" PlaceholderText="{DynamicResource L_e_g__alex_smith}" MaxLength="100" Text="{Binding Username}" />
-                            <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" Text="{DynamicResource L_Use_lowercase_letters__digits__dots__dashes_or_underscores_}" />
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding !IsNew}">
-                            <TextBlock Classes="sectionTitle" Text="{Binding Username}" Margin="0,0,0,8" />
-                            <Label Content="{DynamicResource L_Role}" Target="RoleBox" />
-                            <ComboBox x:Name="RoleBox" ItemsSource="{Binding Roles}" SelectedIndex="{Binding RoleIndex}"
-                                      AutomationProperties.Name="{DynamicResource L_Role}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:RoleChoice">
-                                        <TextBlock Text="{Binding Label}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-                        <StackPanel>
-                            <Label Content="{DynamicResource L_Password}" Target="PasswordBox" IsVisible="{Binding IsNew}" />
-                            <Label Content="{DynamicResource L_New_password__optional_}" Target="PasswordBox" IsVisible="{Binding !IsNew}" />
-                            <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" TextInputOptions.ContentType="Password" />
-                            <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" Text="{DynamicResource L_At_least_8_characters_}" IsVisible="{Binding IsNew}" />
-                            <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" IsVisible="{Binding !IsNew}"
-                                       Text="{DynamicResource L_Leave_empty_to_keep_the_password__A_new_role_or_password_signs_the_user_out_}" />
-                        </StackPanel>
-                        <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,20,0,0">
+                        <Border Classes="formSection">
+                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
+                                <StackPanel Classes="sectionIntro">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Warehouse_worker_account}" IsVisible="{Binding IsNew}" />
+                                        <TextBlock Classes="sectionTitle" Text="{Binding Username}" IsVisible="{Binding !IsNew}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="secondary" Text="{DynamicResource L_Workers_record_stock_and_orders__administrators_also_manage_the_catalogue__reports_and_accounts_}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel IsVisible="{Binding IsNew}">
+                                        <Label Content="{DynamicResource L_Username}" Target="UsernameBox" />
+                                        <TextBox x:Name="UsernameBox" PlaceholderText="{DynamicResource L_e_g__alex_smith}" MaxLength="100" Text="{Binding Username}" />
+                                        <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" Text="{DynamicResource L_Use_lowercase_letters__digits__dots__dashes_or_underscores_}" />
+                                    </StackPanel>
+                                    <StackPanel IsVisible="{Binding !IsNew}">
+                                        <Label Content="{DynamicResource L_Role}" Target="RoleBox" />
+                                        <ComboBox x:Name="RoleBox" ItemsSource="{Binding Roles}" SelectedIndex="{Binding RoleIndex}"
+                                                  AutomationProperties.Name="{DynamicResource L_Role}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:RoleChoice">
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
+                        </Border>
+                        <Border Classes="formSection">
+                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
+                                <StackPanel Classes="sectionIntro">
+                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Password}" />
+                                    <TextBlock Classes="secondary" Text="{DynamicResource L_At_least_8_characters_}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <Label Content="{DynamicResource L_Password}" Target="PasswordBox" IsVisible="{Binding IsNew}" />
+                                    <Label Content="{DynamicResource L_New_password__optional_}" Target="PasswordBox" IsVisible="{Binding !IsNew}" />
+                                    <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" TextInputOptions.ContentType="Password" />
+                                    <TextBlock Classes="secondary" FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap" IsVisible="{Binding !IsNew}"
+                                               Text="{DynamicResource L_Leave_empty_to_keep_the_password__A_new_role_or_password_signs_the_user_out_}" />
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
+                        </Border>
+                        <Border Classes="formFooter">
                             <controls:EditorActions />
                         </Border>
                     </StackPanel>

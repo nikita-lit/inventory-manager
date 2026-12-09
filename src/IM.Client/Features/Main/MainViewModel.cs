@@ -51,6 +51,9 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor( nameof( IsMyAccount ) )]
     [NotifyPropertyChangedFor( nameof( IsSettings ) )]
     [NotifyPropertyChangedFor( nameof( IsAdmin ) )]
+    [NotifyPropertyChangedFor( nameof( IsCatalog ) )]
+    [NotifyPropertyChangedFor( nameof( IsOperations ) )]
+    [NotifyPropertyChangedFor( nameof( HasSubTabs ) )]
     [NotifyPropertyChangedFor( nameof( UserName ) )]
     [NotifyPropertyChangedFor( nameof( CanMoveStock ) )]
     public partial ViewModelBase CurrentPage { get; set; }
@@ -67,6 +70,11 @@ public partial class MainViewModel : ViewModelBase
     public bool IsAccounts => CurrentPage is AccountsViewModel or AccountEditorViewModel;
     public bool IsMyAccount => CurrentPage is MyAccountViewModel;
     public bool IsSettings => CurrentPage is SettingsViewModel;
+
+    // The header groups the pages; the group's own pages show as tabs under it.
+    public bool IsCatalog => IsProducts || IsCategories || IsSuppliers;
+    public bool IsOperations => IsStock || IsOrder || IsHistory;
+    public bool HasSubTabs => IsCatalog || IsOperations;
 
     // Only hide the pages, the API enforces the permission.
     public bool IsAdmin => _api.IsAdmin;

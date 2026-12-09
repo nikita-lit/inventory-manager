@@ -2,6 +2,7 @@
              xmlns:loc="using:IM.Client.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Orders"
+             xmlns:api="using:IM.Client.Api"
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Orders.OrderView" x:DataType="vm:OrderViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -12,13 +13,41 @@
             </StackPanel>
             <controls:ResponsiveGrid x:Name="OrderPanels" Classes="cards" MinimumColumnWidth="330">
                 <Border Classes="card">
-                    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                    <!-- Search and add straight from the list; the quantity is set in the summary. -->
+                    <StackPanel Spacing="12">
                         <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Add_products}" />
-                        <controls:ProductPicker Grid.Row="1" VerticalAlignment="Top" />
-                        <Button Grid.Row="2" Command="{Binding AddLineCommand}" HorizontalAlignment="Left">
-                            <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_to_order}" /></StackPanel>
-                        </Button>
-                    </Grid>
+                        <TextBox Text="{Binding Search, Delay=200}" PlaceholderText="{DynamicResource L_Name_or_SKU}"
+                                 AutomationProperties.Name="{DynamicResource L_Find_a_product_to_add}">
+                            <TextBox.InnerLeftContent>
+                                <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+                        <TextBlock Classes="secondary" Text="{DynamicResource L_No_products_found}" IsVisible="{Binding !HasMatches}" />
+                        <ItemsControl ItemsSource="{Binding Matches}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="api:Product">
+                                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <Grid ColumnDefinitions="36,*,Auto,Auto" ColumnSpacing="12">
+                                            <Border Classes="iconTile" VerticalAlignment="Center"><controls:AppIcon Kind="Box" /></Border>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Classes="ellipsis" Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Classes="secondary" FontSize="12">
+                                                    <Run Text="{Binding Sku}" /><Run Text=" · " /><Run Text="{Binding Price, StringFormat={}{0:N2} €}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Classes="badge" Classes.warning="{Binding IsLowStock}" Classes.critical="{Binding IsOutOfStock}"
+                                                       Text="{Binding StockLabel}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="3" Classes="rowAction" VerticalAlignment="Center" IsEnabled="{Binding !IsOutOfStock}"
+                                                    CommandParameter="{Binding}" Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).AddProductCommand}"
+                                                    AutomationProperties.Name="{DynamicResource L_Add_to_order}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6"><controls:AppIcon Kind="Plus" Width="16" Height="16" /><TextBlock Text="{DynamicResource L_Add}" /></StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </Border>
                 <Border Classes="card">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
@@ -27,7 +56,7 @@
                             <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" VerticalAlignment="Center"
                                        Text="{Binding Lines.Count, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Product_lines___0_}" IsVisible="{Binding HasLines}" />
                         </Grid>
-                        <controls:EmptyState Grid.Row="1" Title="{DynamicResource L_No_products_added}" Description="{DynamicResource L_Select_a_product_and_add_it_to_the_order_}"
+                        <controls:EmptyState Grid.Row="1" Title="{DynamicResource L_No_products_added}" Description="{DynamicResource L_Find_a_product_on_the_left_and_add_it_}"
                                              Icon="Order" IsVisible="{Binding !HasLines}" VerticalAlignment="Center" />
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Lines}" IsVisible="{Binding HasLines}">
                             <ItemsControl.ItemTemplate>
@@ -36,9 +65,24 @@
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                             <StackPanel Spacing="4">
                                                 <TextBlock Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Classes="secondary" FontSize="12">
-                                                    <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding Product.Price, StringFormat={}{0:N2} €}" />
-                                                </TextBlock>
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <Border Classes="stepper">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Button Classes="quiet stepperButton" CommandParameter="{Binding}" AutomationProperties.Name="{DynamicResource L_One_less}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).DecreaseCommand}">
+                                                                <controls:AppIcon Kind="Minus" Width="14" Height="14" />
+                                                            </Button>
+                                                            <TextBlock Text="{Binding Quantity}" MinWidth="28" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                            <Button Classes="quiet stepperButton" CommandParameter="{Binding}" AutomationProperties.Name="{DynamicResource L_One_more}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).IncreaseCommand}">
+                                                                <controls:AppIcon Kind="Plus" Width="14" Height="14" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <TextBlock Classes="secondary" FontSize="12" VerticalAlignment="Center">
+                                                        <Run Text="× " /><Run Text="{Binding Product.Price, StringFormat={}{0:N2} €}" />
+                                                    </TextBlock>
+                                                </StackPanel>
                                                 <TextBlock Classes="badge critical" HorizontalAlignment="Left" TextWrapping="Wrap" IsVisible="{Binding IsOverStock}"
                                                            Text="{Binding Product.Stock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Only__0__in_stock}" />
                                                 <TextBlock Classes="badge warning" HorizontalAlignment="Left" TextWrapping="Wrap" IsVisible="{Binding IsBelowMinimumAfter}"

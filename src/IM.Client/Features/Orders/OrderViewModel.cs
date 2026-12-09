@@ -1,5 +1,8 @@
 using IM.Client.Localization;
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -37,23 +40,72 @@ public partial class OrderViewModel : ProductFormViewModel
         };
     }
 
-    [RelayCommand]
-    private void AddLine()
+    [ObservableProperty]
+    [NotifyPropertyChangedFor( nameof( Matches ), nameof( HasMatches ) )]
+    public partial string Search { get; set; } = "";
+
+    // shortcut: searches the product list the page already loaded; fine for a catalogue of a few hundred products.
+    public List<Product> Matches
     {
-        if ( !ValidateSelection() )
-            return;
+        get
+        {
+            var term = Search.Trim();
+            IEnumerable<Product> found = Products;
+            if ( term.Length > 0 )
+            {
+                found = found.Where( x => x.Name.Contains( term, StringComparison.CurrentCultureIgnoreCase ) ||
+                                          x.Sku.Contains( term, StringComparison.CurrentCultureIgnoreCase ) );
+            }
 
-        var line = new OrderLine( SelectedProduct!, (int)Quantity! );
-        var existing = Lines.FirstOrDefault( x => x.Product.Id == line.Product.Id );
+            return found.OrderBy( x => x.Name, StringComparer.CurrentCultureIgnoreCase ).Take( 8 ).ToList();
+        }
+    }
 
-        // The API accepts each product only once per order.
-        if ( existing is null )
-            Lines.Add( line );
+    public bool HasMatches => Matches.Count > 0;
+
+    protected override void OnPropertyChanged( PropertyChangedEventArgs e )
+    {
+        base.OnPropertyChanged( e );
+        if ( e.PropertyName == nameof( Products ) )
+        {
+            OnPropertyChanged( nameof( Matches ) );
+            OnPropertyChanged( nameof( HasMatches ) );
+        }
+    }
+
+    [RelayCommand]
+    private void AddProduct( Product product )
+    {
+        ClearMessages();
+        ChangeQuantity( product, 1 );
+    }
+
+    [RelayCommand]
+    private void Increase( OrderLine line )
+    {
+        ChangeQuantity( line.Product, 1 );
+    }
+
+    [RelayCommand]
+    private void Decrease( OrderLine line )
+    {
+        if ( line.Quantity <= 1 )
+            Lines.Remove( line );
         else
-            Lines[Lines.IndexOf( existing )] = line with { Quantity = existing.Quantity + line.Quantity };
+            ChangeQuantity( line.Product, -1 );
+    }
 
-        SelectedProduct = null;
-        Quantity = 1;
+    // The API accepts each product only once per order, so adding it again raises the quantity.
+    private void ChangeQuantity( Product product, int change )
+    {
+        var existing = Lines.FirstOrDefault( x => x.Product.Id == product.Id );
+        if ( existing is null )
+        {
+            Lines.Add( new OrderLine( product, change ) );
+            return;
+        }
+
+        Lines[Lines.IndexOf( existing )] = existing with { Quantity = existing.Quantity + change };
     }
 
     [RelayCommand]

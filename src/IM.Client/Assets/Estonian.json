@@ -276,5 +276,21 @@
   "{0:+0.0%;−0.0%;0.0%} vs previous 30 days": "{0:+0.0%;−0.0%;0.0%} võrreldes eelmise 30 päevaga",
   "{0:ddd dd.MM}: {1:N2} € · {2:N0} units · {3}": "{0:ddd dd.MM}: {1:N2} € · {2:N0} ühikut · {3}",
   "{0} orders": "{0} tellimust",
-  "1 order": "1 tellimus"
+  "1 order": "1 tellimus",
+  "Details": "Andmed",
+  "How the product appears in lists, orders and reports.": "Kuidas toode paistab loendites, tellimustes ja aruannetes.",
+  "Price and stock": "Hind ja laoseis",
+  "Below its minimum a product shows up under Needs attention.": "Miinimumist madalama laoseisuga toode ilmub jaotisse Vajab tähelepanu.",
+  "Classification": "Liigitus",
+  "Used for filters, reports and supplier pages.": "Kasutatakse filtrites, aruannetes ja tarnijate lehtedel.",
+  "Categories group products in lists, filters and reports.": "Kategooriad rühmitavad tooted loendites, filtrites ja aruannetes.",
+  "Shown on the supplier page next to its products.": "Kuvatakse tarnija lehel tema toodete kõrval.",
+  "Workers record stock and orders; administrators also manage the catalogue, reports and accounts.": "Töötajad registreerivad laoliikumised ja tellimused; administraatorid haldavad ka kataloogi, aruandeid ja kontosid.",
+  "Light, dark or the same as the system.": "Hele, tume või süsteemi järgi.",
+  "English or Estonian.": "Inglise või eesti keel.",
+  "Find a product to add": "Leia lisatav toode",
+  "Add": "Lisa",
+  "One less": "Ühe võrra vähem",
+  "One more": "Ühe võrra rohkem",
+  "Find a product on the left and add it.": "Leia toode vasakult ja lisa see."
 }

@@ -4,11 +4,8 @@
              xmlns:vm="using:IM.Client.Features.Accounts"
              x:Class="IM.Client.Features.Accounts.MyAccountView" x:DataType="vm:MyAccountViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <!-- In the centred page column like the other pages. -->
         <Grid MaxWidth="1344">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="984" />
-            </Grid.ColumnDefinitions>
             <StackPanel Classes="page editorPage" Spacing="24">
                 <TextBlock Classes="title" Text="{DynamicResource L_My_account}" />
                 <Border Classes="card">

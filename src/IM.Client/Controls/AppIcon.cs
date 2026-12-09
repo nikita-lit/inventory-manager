@@ -9,7 +9,7 @@ namespace IM.Client.Controls;
 public enum AppIconKind
 {
     Box, Categories, Truck, Stock, Order, Reports, Users, Logout, Menu, Plus, Search, Refresh, Arrow, Check, Warning,
-    Home, History, Back, Download, Calendar, Person, Settings, ArrowUp, ArrowDown, Euro
+    Home, History, Back, Download, Calendar, Person, Settings, ArrowUp, ArrowDown, Euro, Minus, Logo
 }
 
 // Small, scalable line icons share the foreground of the surrounding control.
@@ -29,6 +29,9 @@ public class AppIcon : TemplatedControl
         [AppIconKind.ArrowUp] = Geometry.Parse( "M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z" ),
         [AppIconKind.ArrowDown] = Geometry.Parse( "M480-160 160-480l56-57 224 224v-487h80v487l224-224 56 57-320 320Z" ),
         [AppIconKind.Euro] = Geometry.Parse( "M600-120q-118 0-210-67T260-360H120v-80h122q-3-11-3.5-20t-.5-20v-20q0-11 .5-20t3.5-20H120v-80h140q38-106 130-173t210-67q69 0 130.5 26.5T840-756l-56 56q-35-38-82.5-59T600-780q-83 0-148 46t-95 134h243v80H343q-2 11-2.5 20t-.5 20v20q0 11 .5 20t2.5 20h257v80H357q30 88 95 134t148 46q50 0 97.5-21t82.5-59l56 56q-48 47-109.5 73.5T600-120Z" ),
+        [AppIconKind.Minus] = Geometry.Parse( "M200-440v-80h560v80H200Z" ),
+        // The app's own mark: a box drawn as three faces of a cube with gaps between them.
+        [AppIconKind.Logo] = Geometry.Parse( "M480-860 820-672 480-484 140-672Z M120-624 448-440 448-88 120-272Z M840-624 512-440 512-88 840-272Z" ),
         [AppIconKind.Box] = Geometry.Parse( "M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z" ),
         [AppIconKind.Categories] = Geometry.Parse( "m260-520 220-360 220 360H260ZM700-80q-75 0-127.5-52.5T520-260q0-75 52.5-127.5T700-440q75 0 127.5 52.5T880-260q0 75-52.5 127.5T700-80Zm-580-20v-320h320v320H120Zm580-60q42 0 71-29t29-71q0-42-29-71t-71-29q-42 0-71 29t-29 71q0 42 29 71t71 29Zm-500-20h160v-160H200v160Zm202-420h156l-78-126-78 126Zm78 0ZM360-340Zm340 80Z" ),
         [AppIconKind.Truck] = Geometry.Parse( "M155-195q-35-35-35-85H40v-440q0-33 23.5-56.5T120-800h560v160h120l120 160v200h-80q0 50-35 85t-85 35q-50 0-85-35t-35-85H360q0 50-35 85t-85 35q-50 0-85-35Zm113.5-56.5Q280-263 280-280t-11.5-28.5Q257-320 240-320t-28.5 11.5Q200-297 200-280t11.5 28.5Q223-240 240-240t28.5-11.5ZM120-360h32q17-18 39-29t49-11q27 0 49 11t39 29h272v-360H120v360Zm628.5 108.5Q760-263 760-280t-11.5-28.5Q737-320 720-320t-28.5 11.5Q680-297 680-280t11.5 28.5Q703-240 720-240t28.5-11.5ZM680-440h170l-90-120h-80v120ZM360-540Z" ),

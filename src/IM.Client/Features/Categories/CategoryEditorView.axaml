@@ -4,14 +4,11 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Categories.CategoryEditorView" x:DataType="vm:CategoryEditorViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <!-- In the centred page column like the other pages. -->
         <Grid MaxWidth="1344">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="984" />
-            </Grid.ColumnDefinitions>
             <StackPanel Classes="page editorPage" Spacing="24">
                 <TextBlock Classes="title" Text="{Binding Title}" />
-                <Border Classes="card">
+                <Border Classes="card" Padding="0">
                     <StackPanel>
                         <StackPanel.IsEnabled>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -19,12 +16,19 @@
                                 <Binding Path="!DeleteCommand.IsRunning" />
                             </MultiBinding>
                         </StackPanel.IsEnabled>
-                        <StackPanel>
-                            <Label Content="{DynamicResource L_Category_name}" Target="NameBox" />
-                            <TextBox x:Name="NameBox" PlaceholderText="{DynamicResource L_e_g__Office_supplies}" MaxLength="100" Text="{Binding Name}" />
-                        </StackPanel>
-
-                        <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,20,0,0">
+                        <Border Classes="formSection">
+                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
+                                <StackPanel Classes="sectionIntro">
+                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Details}" />
+                                    <TextBlock Classes="secondary" Text="{DynamicResource L_Categories_group_products_in_lists__filters_and_reports_}" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <Label Content="{DynamicResource L_Category_name}" Target="NameBox" />
+                                    <TextBox x:Name="NameBox" PlaceholderText="{DynamicResource L_e_g__Office_supplies}" MaxLength="100" Text="{Binding Name}" />
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
+                        </Border>
+                        <Border Classes="formFooter">
                             <controls:EditorActions />
                         </Border>
                     </StackPanel>
