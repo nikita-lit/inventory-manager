@@ -4,6 +4,14 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Login.LoginView" x:DataType="vm:LoginViewModel"
              Background="{DynamicResource PageBackground}">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.previewStockQuantity">
+            <Setter Property="Foreground" Value="#FBBF24" />
+        </Style>
+        <Style Selector="TextBlock.previewStockQuantity.outOfStock">
+            <Setter Property="Foreground" Value="#F87171" />
+        </Style>
+    </UserControl.Styles>
     <Panel>
         <Grid x:Name="LoginLayout" ColumnDefinitions="*,*">
             <!-- A brand panel: the name, one line, and a preview of the app instead of a stock picture. Always dark. -->
@@ -40,31 +48,22 @@
                                     <Border Width="400" Height="250" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#18181B"
                                             BorderBrush="#2E2E33" BorderThickness="1" CornerRadius="14" Padding="22,20">
                                         <StackPanel Spacing="6">
-                                            <TextBlock Text="{DynamicResource L_Sales__last_30_days}" Foreground="#A1A1AA" FontSize="12" />
+                                            <TextBlock Text="{DynamicResource L_Demo_sales__last_30_days}" Foreground="#A1A1AA" FontSize="12" />
                                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                                <TextBlock Text="8,693.50 €" Foreground="#FAFAFA" FontSize="26" FontWeight="SemiBold" />
-                                                <TextBlock Text="+12.4%" Foreground="#4ADE80" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Preview.SalesTotal, StringFormat={}{0:N2} €}" Foreground="#FAFAFA" FontSize="26" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Preview.SalesGrowth, StringFormat={}{0:+0.0%}}" Foreground="#4ADE80" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="7" Height="110" Margin="0,16,0,0">
-                                            <Border Width="12" Height="60" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="48" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="22" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="30" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="70" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="58" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="18" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="52" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="40" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="36" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="44" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="34" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="62" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="84" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="20" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="26" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="46" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="0.75" VerticalAlignment="Bottom" />
-                                            <Border Width="12" Height="96" CornerRadius="3,3,0,0" Background="#3B82F6" Opacity="1" VerticalAlignment="Bottom" />
-                                            </StackPanel>
+                                            <ItemsControl ItemsSource="{Binding Preview.BarHeights}" Height="110" Margin="0,16,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:Double">
+                                                        <Border Height="{Binding}" Margin="4,0" CornerRadius="3,3,0,0"
+                                                                Background="#3B82F6" Opacity="0.8" VerticalAlignment="Bottom" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </Border>
                                     <Border Width="250" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#1C1C20"
@@ -72,18 +71,22 @@
                                             BoxShadow="0 16 40 0 #80000000">
                                         <StackPanel Spacing="10">
                                             <TextBlock Text="{DynamicResource L_Needs_attention}" Foreground="#A1A1AA" FontSize="12" />
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                        <TextBlock Text="Cable ties 200 mm" Foreground="#FAFAFA" FontSize="13" FontWeight="Medium" />
-                                        <TextBlock Grid.Column="1" Text="0 / 40" Foreground="#F87171" FontSize="13" FontWeight="SemiBold" />
-                                    </Grid>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                        <TextBlock Text="Cordless drill 18 V" Foreground="#FAFAFA" FontSize="13" FontWeight="Medium" />
-                                        <TextBlock Grid.Column="1" Text="0 / 4" Foreground="#F87171" FontSize="13" FontWeight="SemiBold" />
-                                    </Grid>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                        <TextBlock Text="Stretch film 500 mm" Foreground="#FAFAFA" FontSize="13" FontWeight="Medium" />
-                                        <TextBlock Grid.Column="1" Text="3 / 10" Foreground="#FBBF24" FontSize="13" FontWeight="SemiBold" />
-                                    </Grid>
+                                            <ItemsControl ItemsSource="{Binding Preview.LowStock}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:LoginPreviewStock">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                            <TextBlock Classes="ellipsis" Text="{Binding Name}" Foreground="#FAFAFA"
+                                                                       FontSize="13" FontWeight="Medium" />
+                                                            <TextBlock Grid.Column="1" Classes="previewStockQuantity"
+                                                                       Classes.outOfStock="{Binding IsOutOfStock}"
+                                                                       Text="{Binding Caption}" FontSize="13" FontWeight="SemiBold" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </Border>
                                 </Grid>

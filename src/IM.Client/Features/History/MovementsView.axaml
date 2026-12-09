@@ -3,6 +3,28 @@
              xmlns:controls="using:IM.Client.Controls"
              xmlns:vm="using:IM.Client.Features.History"
              x:Class="IM.Client.Features.History.MovementsView" x:DataType="vm:MovementsViewModel">
+    <UserControl.Styles>
+        <Style Selector=":is(Control).narrowCell">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <ContainerQuery Name="movementTable" Query="max-width:720">
+            <Style Selector=":is(Control).wideCell">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector=":is(Control).narrowCell">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ContainerQuery>
+        <!-- Undo as a small icon button with its name in the tooltip. -->
+        <Style Selector="Button.undoButton">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="7" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+    </UserControl.Styles>
     <Panel>
         <DockPanel Margin="0,16,0,0">
             <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,12" IsVisible="{Binding HasPendingReversal}">
@@ -29,24 +51,55 @@
                 <controls:EmptyState Title="{DynamicResource L_No_movements_found}" Icon="Stock"
                                      Description="{DynamicResource L_Try_a_different_search_or_filter_}" IsVisible="{Binding IsFiltered}" />
             </Panel>
-            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}"
+                    Container.Name="movementTable" Container.Sizing="Width">
                 <DockPanel>
+                    <Grid DockPanel.Dock="Top" Classes="tableHeader wideCell" ColumnDefinitions="130,2*,1.5*,70,32" ColumnSpacing="16" Margin="20,10">
+                        <TextBlock Text="{DynamicResource L_Date}" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource L_Product}" />
+                        <TextBlock Grid.Column="2" Text="{DynamicResource L_Source}" />
+                        <TextBlock Grid.Column="3" Text="{DynamicResource L_Change}" TextAlignment="Right" />
+                    </Grid>
                     <controls:Pager DockPanel.Dock="Bottom" />
-                    <ListBox Classes="table" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Stock_movements}">
+                    <ListBox Classes="table headed" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Stock_movements}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" />
-                                        <TextBlock Classes="badge neutral" Text="{DynamicResource L_Undone}" IsVisible="{Binding IsReversed}" HorizontalAlignment="Left" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="2" Classes="change" Classes.incoming="{Binding IsIncoming}"
-                                               Text="{Binding Change}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Content="{DynamicResource L_Undo_movement}" Classes="rowAction" VerticalAlignment="Center"
-                                            IsVisible="{Binding CanReverse}" CommandParameter="{Binding}"
-                                            Command="{Binding $parent[UserControl].((vm:MovementsViewModel)DataContext).AskReverseCommand}" />
-                                </Grid>
+                                <Panel>
+                                    <!-- Wide: one column per detail under the header. -->
+                                    <Grid Classes="wideCell" ColumnDefinitions="130,2*,1.5*,70,32" ColumnSpacing="16">
+                                        <TextBlock Classes="secondary" Text="{Binding When}" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="secondary" FontSize="12" Text="{Binding Sku}" />
+                                        </StackPanel>
+                                        <WrapPanel Grid.Column="2" ItemSpacing="8" LineSpacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Source}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <TextBlock Classes="badge neutral" Text="{DynamicResource L_Undone}" IsVisible="{Binding IsReversed}" />
+                                        </WrapPanel>
+                                        <TextBlock Grid.Column="3" Classes="change" Classes.incoming="{Binding IsIncoming}"
+                                                   Text="{Binding Change}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                        <Button Grid.Column="4" Classes="undoButton" IsVisible="{Binding CanReverse}" CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{DynamicResource L_Undo_movement}" ToolTip.Tip="{DynamicResource L_Undo_movement}"
+                                                Command="{Binding $parent[UserControl].((vm:MovementsViewModel)DataContext).AskReverseCommand}">
+                                            <controls:AppIcon Kind="Undo" Width="18" Height="18" />
+                                        </Button>
+                                    </Grid>
+                                    <!-- Narrow: the details stack under the product. -->
+                                    <Grid Classes="narrowCell" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" />
+                                            <TextBlock Classes="badge neutral" Text="{DynamicResource L_Undone}" IsVisible="{Binding IsReversed}" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="undoButton" IsVisible="{Binding CanReverse}" CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{DynamicResource L_Undo_movement}" ToolTip.Tip="{DynamicResource L_Undo_movement}"
+                                                Command="{Binding $parent[UserControl].((vm:MovementsViewModel)DataContext).AskReverseCommand}">
+                                            <controls:AppIcon Kind="Undo" Width="18" Height="18" />
+                                        </Button>
+                                        <TextBlock Grid.Column="2" Classes="change" Classes.incoming="{Binding IsIncoming}"
+                                                   Text="{Binding Change}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Panel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>

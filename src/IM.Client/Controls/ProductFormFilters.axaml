@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:api="using:IM.Client.Api"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.ViewModels"
+             x:Class="IM.Client.Controls.ProductFormFilters" x:DataType="vm:ProductFormViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="/Styles/CatalogFilters.axaml" />
+    </UserControl.Styles>
+    <Border Classes="card summaryCard"
+            Container.Name="catalogFilters" Container.Sizing="Width">
+        <Grid Classes="catalogFilters" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+            <TextBox x:Name="SearchBox" Text="{Binding Search}" PlaceholderText="{DynamicResource L_Name_or_SKU}"
+                     AutomationProperties.Name="{DynamicResource L_Search_products_by_name_or_SKU}" VerticalAlignment="Center">
+                <TextBox.InnerLeftContent>
+                    <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <ComboBox Classes="catalogCategory" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                      AutomationProperties.Name="{DynamicResource L_Category}" VerticalAlignment="Center">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="api:Category">
+                        <TextBlock Classes="ellipsis" Text="{Binding DisplayName}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Border Classes="stockFilters segmented" VerticalAlignment="Center">
+                <WrapPanel ItemSpacing="2" LineSpacing="2">
+                    <Button Classes="chip segment" Classes.active="{Binding ShowsAllStock}" Content="{DynamicResource L_All}"
+                            Command="{Binding FilterStockCommand}" CommandParameter="All" />
+                    <Button Classes="chip segment" Classes.active="{Binding ShowsAvailableStock}" Content="{DynamicResource L_In_stock}"
+                            Command="{Binding FilterStockCommand}" CommandParameter="In" />
+                    <Button Classes="chip segment" Classes.active="{Binding ShowsLowStock}" Content="{DynamicResource L_Below_minimum}"
+                            Command="{Binding FilterStockCommand}" CommandParameter="Low" />
+                    <Button Classes="chip segment" Classes.active="{Binding ShowsOutOfStock}" Content="{DynamicResource L_Out_of_stock}"
+                            Command="{Binding FilterStockCommand}" CommandParameter="Out" />
+                </WrapPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

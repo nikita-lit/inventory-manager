@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using IM.Client.Api;
+using IM.Client.Localization;
 
 namespace IM.Client.Controls;
 
@@ -28,7 +29,7 @@ public static class PdfExport
             var storage = TopLevel.GetTopLevel( control )?.StorageProvider;
             if ( storage is null || !storage.CanSave )
             {
-                Toasts.Show( "Saving files is not supported here." );
+                Toasts.ShowError( UiLanguage.Text( "Saving files is not supported here." ) );
                 return;
             }
 
@@ -51,11 +52,11 @@ public static class PdfExport
                     stream.SetLength( 0 );
                 await pdf.CopyToAsync( stream );
             }
-            Toasts.Show( $"Exported {file.Name}" );
+            Toasts.Show( UiLanguage.Format( "Exported {0}", file.Name ) );
         }
         catch ( Exception e ) when ( e is IOException or UnauthorizedAccessException or NotSupportedException )
         {
-            Toasts.Show( $"The PDF could not be saved: {e.Message}" );
+            Toasts.ShowError( UiLanguage.Format( "The PDF could not be saved: {0}", e.Message ) );
         }
     }
 }

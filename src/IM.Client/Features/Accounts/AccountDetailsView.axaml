@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:IM.Client.Localization"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.Accounts"
+             x:Class="IM.Client.Features.Accounts.AccountDetailsView" x:DataType="vm:AccountDetailsViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page" Spacing="20">
+            <controls:ResponsiveGrid Classes="pageHeader" MinimumColumnWidth="300" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                    <Border Classes="iconTile large" VerticalAlignment="Top"><controls:AppIcon Kind="Person" /></Border>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock Classes="title" Text="{Binding User.Username}" TextWrapping="Wrap" />
+                        <WrapPanel ItemSpacing="6" LineSpacing="4">
+                            <TextBlock Classes="badge neutral" Text="{Binding User.RoleLabel}" />
+                            <TextBlock Classes="badge" Text="{DynamicResource L_You}" IsVisible="{Binding User.IsCurrentUser}" />
+                        </WrapPanel>
+                        <TextBlock Classes="secondary" Text="{Binding User.AccessLabel}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <WrapPanel Classes="actions">
+                    <Button Content="{DynamicResource L_Edit_account}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                    <Button x:Name="BackButton" Command="{Binding BackCommand}" AutomationProperties.Name="{DynamicResource L_Back}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                            <TextBlock Text="{DynamicResource L_Back}" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:ResponsiveGrid Classes="cards metrics" Columns="3" MinimumColumnWidth="150">
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Role}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding User.RoleLabel}" TextWrapping="Wrap" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Person" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_Access}" FontSize="12" />
+                            <TextBlock Classes="metric">
+                                <Run Text="{Binding AllowedCount}" /><Run Text=" / " /><Run Text="{Binding AreaCount}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Check" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_Account_type}" FontSize="12" />
+                            <Panel>
+                                <TextBlock Classes="metric" Text="{DynamicResource L_Person}" IsVisible="{Binding !IsService}" />
+                                <TextBlock Classes="metric" Text="{DynamicResource L_Service}" IsVisible="{Binding IsService}" />
+                            </Panel>
+                        </StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon neutral" VerticalAlignment="Top"><controls:AppIcon Kind="Users" /></Border>
+                    </Grid>
+                </Border>
+            </controls:ResponsiveGrid>
+            <!-- What the role may do, area by area, so nobody has to guess from the role name. -->
+            <Border Classes="card" Padding="0">
+                <StackPanel>
+                    <StackPanel Spacing="4" Margin="20,16,20,12">
+                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_What_this_account_can_do}" />
+                        <TextBlock Classes="secondary" FontSize="12" Text="{Binding LockedReason}" TextWrapping="Wrap"
+                                   IsVisible="{Binding LockedReason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Permissions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:Permission">
+                                <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="20,12">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <Panel Width="18" Height="18" VerticalAlignment="Center">
+                                            <controls:AppIcon Kind="Check" Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsAllowed}" />
+                                            <controls:AppIcon Kind="Close" Foreground="{DynamicResource TextSecondary}" IsVisible="{Binding !IsAllowed}" />
+                                        </Panel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Area}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                   Classes.secondary="{Binding !IsAllowed}" />
+                                        <TextBlock Grid.Column="2" Classes="secondary" FontSize="12" Text="{Binding Status}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

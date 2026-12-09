@@ -28,13 +28,28 @@ public partial class MainView : UserControl
         UpdateShell();
     }
 
+    // The toast waits while the pointer is on it, so a long message can be read to the end.
+    private void HoldToast( object? sender, Avalonia.Input.PointerEventArgs e )
+    {
+        if ( _viewModel is not null )
+            _viewModel.IsToastHovered = true;
+    }
+
+    private void ReleaseToast( object? sender, Avalonia.Input.PointerEventArgs e )
+    {
+        if ( _viewModel is not null )
+            _viewModel.IsToastHovered = false;
+    }
+
     protected override void OnSizeChanged( SizeChangedEventArgs e )
     {
         base.OnSizeChanged( e );
         var mobile = e.NewSize.Width < 600;
         Classes.Set( "mobile", mobile );
         Classes.Set( "short", e.NewSize.Height < 700 );
-        Classes.Set( "hideCatalogSummary", e.NewSize.Height < (mobile ? 760 : 700) );
+        // On phones the four stock filters take a second row, so the summary needs a taller screen.
+        Classes.Set( "hideCatalogSummary", e.NewSize.Height < (mobile ? 800 : 700) );
+        UpdateBackdrop();
         // Changing only height (e.g. the on-screen keyboard) keeps the drawer state.
         var layout = GetLayout( e.NewSize.Width );
         if ( layout != _layout )
@@ -61,6 +76,13 @@ public partial class MainView : UserControl
         Header.IsVisible = loggedIn && _layout > 0;
         TopBar.IsVisible = loggedIn && _layout == 0;
         MenuButton.IsVisible = _layout == 0;
+        UpdateBackdrop();
+    }
+
+    // Pages are at most 1280 wide plus their margins, so only a wider window has empty sides for the dots.
+    private void UpdateBackdrop()
+    {
+        Backdrop.IsVisible = _viewModel?.IsLoggedIn == true && Bounds.Width >= 1440;
     }
 
     private void OpenMenu( object? sender, RoutedEventArgs e ) => Shell.IsPaneOpen = !Shell.IsPaneOpen;

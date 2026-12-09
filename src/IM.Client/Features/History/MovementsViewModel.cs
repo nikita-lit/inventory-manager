@@ -51,7 +51,12 @@ public partial class MovementsViewModel( ApiClient api ) : HistoryListViewModel<
         try
         {
             var reversal = await api.ReverseMovementAsync( movement.Id );
-            Toasts.Show( UiLanguage.Format( "Movement undone. {0} stock is now {1}.", movement.ProductName, reversal.Stock ) );
+            // Undoing a delivery takes the units out again, and undoing a removal puts them back.
+            var before = reversal.Stock + movement.Quantity;
+            if ( movement.Direction != "Incoming" )
+                before = reversal.Stock - movement.Quantity;
+            Toasts.Show( new Toast( UiLanguage.Format( "Movement undone: {0}", movement.ProductName ),
+                Detail: Toasts.StockChange( before, reversal.Stock ) ) );
         }
         catch ( ApiException e )
         {

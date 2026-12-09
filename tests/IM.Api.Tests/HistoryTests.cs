@@ -62,6 +62,22 @@ public class HistoryTests( PostgresFixture postgres ) : IClassFixture<PostgresFi
     }
 
     [Fact]
+    public async Task Deleting_a_product_preserves_its_movement_history()
+    {
+        var used = await _api.AddProductAsync( "WITH-HISTORY", 5 );
+        var unused = await _api.AddProductAsync( "WITHOUT-HISTORY", 0 );
+
+        using var rejected = await _admin.DeleteAsync( $"/api/products/{used.Id}" );
+        Assert.Equal( HttpStatusCode.Conflict, rejected.StatusCode );
+        var problem = await rejected.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+        Assert.Equal( "This product has stock movements or orders and cannot be deleted.", problem?.Detail );
+        Assert.Single( await GetAsync<List<StockMovementHistoryItem>>( $"/api/stock-movements?productId={used.Id}" ) );
+
+        using var deleted = await _admin.DeleteAsync( $"/api/products/{unused.Id}" );
+        Assert.Equal( HttpStatusCode.NoContent, deleted.StatusCode );
+    }
+
+    [Fact]
     public async Task Order_list_has_lines_and_totals()
     {
         var hammer = await _api.AddProductAsync( "HMR", 10 );

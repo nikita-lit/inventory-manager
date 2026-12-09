@@ -4,46 +4,38 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Suppliers.SupplierEditorView" x:DataType="vm:SupplierEditorViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <!-- In the centred page column like the other pages. -->
-        <Grid MaxWidth="1344">
-            <StackPanel Classes="page editorPage" Spacing="24">
-                <TextBlock Classes="title" Text="{Binding Title}" />
-                <Border Classes="card" Padding="0">
-                    <StackPanel>
-                        <StackPanel.IsEnabled>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="!SaveCommand.IsRunning" />
-                                <Binding Path="!DeleteCommand.IsRunning" />
-                            </MultiBinding>
-                        </StackPanel.IsEnabled>
-                        <Border Classes="formSection">
-                            <controls:ResponsiveGrid Columns="2" FirstColumnWeight="0.5" MinimumColumnWidth="260" ColumnSpacing="32" RowSpacing="8">
-                                <StackPanel Classes="sectionIntro">
-                                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Contact_information}" />
-                                    <TextBlock Classes="secondary" Text="{DynamicResource L_Shown_on_the_supplier_page_next_to_its_products_}" />
-                                </StackPanel>
-                                <StackPanel>
-                                    <Label Content="{DynamicResource L_Supplier_name}" Target="NameBox" />
-                                    <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
-                                    <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16">
-                                        <StackPanel>
-                                            <Label Content="{DynamicResource L_Email__optional_}" Target="EmailBox" />
-                                            <TextBox x:Name="EmailBox" PlaceholderText="name@company.com" MaxLength="254" Text="{Binding Email}" TextInputOptions.ContentType="Email" />
-                                        </StackPanel>
-                                        <StackPanel>
-                                            <Label Content="{DynamicResource L_Phone__optional_}" Target="PhoneBox" />
-                                            <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
-                                        </StackPanel>
-                                    </controls:ResponsiveGrid>
-                                </StackPanel>
-                            </controls:ResponsiveGrid>
-                        </Border>
-                        <Border Classes="formFooter">
-                            <controls:EditorActions />
-                        </Border>
+        <StackPanel Classes="page editorPage">
+            <StackPanel.IsEnabled>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="!SaveCommand.IsRunning" />
+                    <Binding Path="!DeleteCommand.IsRunning" />
+                </MultiBinding>
+            </StackPanel.IsEnabled>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{DynamicResource L_Suppliers}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                        <TextBlock Text="{DynamicResource L_Suppliers}" />
                     </StackPanel>
-                </Border>
+                </Button>
+            </Grid>
+            <StackPanel Classes="formFields">
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Supplier_name}" Target="NameBox" />
+                    <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Email__optional_}" Target="EmailBox" />
+                    <TextBox x:Name="EmailBox" PlaceholderText="name@company.com" MaxLength="254" Text="{Binding Email}" TextInputOptions.ContentType="Email" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Phone__optional_}" Target="PhoneBox" />
+                    <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
+                </StackPanel>
             </StackPanel>
-        </Grid>
+            <controls:EditorActions />
+        </StackPanel>
     </ScrollViewer>
 </UserControl>

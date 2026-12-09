@@ -10,19 +10,45 @@ using IM.Client.ViewModels;
 
 namespace IM.Client.Features.Products;
 
+// A row of the product's stock history: the movement and the stock it left behind.
+public record MovementRow( StockMovementInfo Movement, long StockAfter );
+
 // One product with its stock, history and quick actions, like the product page of Shopify or inFlow.
 // showHistory opens the history searched for a SKU; the service account has no history page.
 public partial class ProductDetailsViewModel( ApiClient api, Product product, Action back, Action<Product>? edit,
     Action<string>? showHistory = null )
     : ViewModelBase, IListViewModel, IStockPage
 {
+    // The card shows only the latest movements, so it never stretches the page; View all opens the rest.
+    private const int RecentCount = 8;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor( nameof( StockValue ) )]
+    [NotifyPropertyChangedFor( nameof( StockValue ), nameof( RecentMovements ) )]
     public partial Product Product { get; set; } = product;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor( nameof( SoldRecently ), nameof( HasHistory ), nameof( ShowsNoHistory ) )]
+    [NotifyPropertyChangedFor( nameof( SoldRecently ), nameof( HasHistory ), nameof( ShowsNoHistory ), nameof( RecentMovements ) )]
     public partial List<StockMovementInfo> Movements { get; set; } = [];
+
+    // Newest first: each movement left the stock that the newer ones started from.
+    public List<MovementRow> RecentMovements
+    {
+        get
+        {
+            var rows = new List<MovementRow>();
+            var after = Product.Stock;
+            foreach ( var movement in Movements.Take( RecentCount ) )
+            {
+                rows.Add( new MovementRow( movement, after ) );
+                if ( movement.IsIncoming )
+                    after -= movement.Quantity;
+                else
+                    after += movement.Quantity;
+            }
+
+            return rows;
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor( nameof( ShowsNoHistory ) )]
@@ -144,8 +170,8 @@ public partial class ProductDetailsViewModel( ApiClient api, Product product, Ac
         {
             var request = new StockMovementRequest( Product.Id, direction, (int)Quantity, Reason.Trim() );
             var movement = await api.CreateMovementAsync( request );
-            Toasts.Show( UiLanguage.Format( "Saved. {0} stock is now {1}.", Product.Name, movement.Stock ) );
-            Quantity = 1;
+            Toasts.ShowMovement( Product.Sku, Product.Name, direction, (int)Quantity, movement.Stock );
+            Quantity = null;
             Reason = "";
         }
         catch ( ApiException e )

@@ -7,13 +7,16 @@ using IM.Client.Api;
 
 namespace IM.Client.ViewModels;
 
-public abstract partial class EditorViewModel( string itemType, bool isNew ) : ViewModelBase
+public abstract partial class EditorViewModel( string itemType, bool isNew, string? itemName = null ) : ViewModelBase
 {
     public event Action? Closed;
 
     public bool IsNew => isNew;
-    public string Title { get; } = GetTitle( itemType, isNew );
+    public string SaveLabel => UiLanguage.Text( IsNew ? "Save" : "Save changes" );
     public string DeleteQuestion => UiLanguage.Text( $"Delete this {itemType}? This cannot be undone." );
+
+    [ObservableProperty]
+    public partial string Title { get; set; } = string.IsNullOrWhiteSpace( itemName ) ? GetTitle( itemType, isNew ) : itemName;
 
     [ObservableProperty]
     public partial string? Error { get; set; }
@@ -78,22 +81,26 @@ public abstract partial class EditorViewModel( string itemType, bool isNew ) : V
     private void KeepItem()
     {
         IsConfirmingDelete = false;
+        Error = null;
     }
 
     [RelayCommand]
     private async Task DeleteAsync()
     {
-        IsConfirmingDelete = false;
+        if ( IsNew || !IsConfirmingDelete )
+            return;
+
         Error = null;
         try
         {
             await DeleteItemAsync();
+            IsConfirmingDelete = false;
             Toasts.Show( UiLanguage.Text( $"{Capitalize( itemType )} deleted." ) );
             Closed?.Invoke();
         }
         catch ( ApiException e )
         {
-            Error = e.Message;
+            Error = UiLanguage.Text( e.Message );
         }
     }
 

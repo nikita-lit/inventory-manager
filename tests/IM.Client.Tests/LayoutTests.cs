@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Reflection;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -73,13 +74,56 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
                 var pageView = shell.GetVisualDescendants().OfType<UserControl>()
                     .First( view => ReferenceEquals( view.DataContext, page ) && view is not MainView );
                 Assert.True( pageView.Bounds.Width > 0, name );
-                if ( name.EndsWith( "-editor", StringComparison.Ordinal ) )
+                if ( pageView is SupplierDetailsView or ProductDetailsView or OrderDetailsView )
                 {
-                    var card = pageView.GetVisualDescendants().OfType<Border>().Single( border => border.Classes.Contains( "card" ) );
-                    var title = pageView.GetVisualDescendants().OfType<TextBlock>().Single( text => text.Classes.Contains( "title" ) );
-                    // Editors use the page column like the other pages, at most 1280 px wide.
-                    Assert.True( card.Bounds.Width <= 1280, $"{name}: the card is {card.Bounds.Width} px wide." );
-                    Assert.Equal( title.TranslatePoint( default, window )!.Value.X, card.TranslatePoint( default, window )!.Value.X, 1 );
+                    var header = pageView.GetVisualDescendants().OfType<ResponsiveGrid>().Single( grid => grid.Classes.Contains( "pageHeader" ) );
+                    var actions = header.Children.OfType<WrapPanel>().Single();
+                    var back = pageView.FindControl<Button>( "BackButton" )!;
+                    Assert.Contains( back, actions.Children );
+                    Assert.Equal( new Thickness( 1 ), back.BorderThickness );
+                    if ( header.ColumnDefinitions.Count == 2 )
+                    {
+                        var backRight = back.TranslatePoint( new Point( back.Bounds.Width, 0 ), header )!.Value.X;
+                        Assert.Equal( header.Bounds.Width, backRight, 1 );
+                    }
+                }
+                if ( page is EditorViewModel or SettingsViewModel or MyAccountViewModel )
+                {
+                    var column = pageView.GetVisualDescendants().OfType<StackPanel>().Single( panel => panel.Classes.Contains( "editorPage" ) );
+                    Assert.InRange( column.Bounds.Width, 1, 480 );
+                    Assert.DoesNotContain( column.GetVisualDescendants().OfType<Border>(), border => border.Classes.Contains( "card" ) );
+                    if ( page is not MyAccountViewModel )
+                    {
+                        var fields = column.GetVisualDescendants().OfType<StackPanel>().Single( panel => panel.Classes.Contains( "formFields" ) );
+                        var title = column.GetVisualDescendants().OfType<TextBlock>().Single( text => text.Classes.Contains( "title" ) );
+                        Assert.Equal( title.TranslatePoint( default, column )!.Value.X, fields.TranslatePoint( default, column )!.Value.X, 1 );
+                        if ( page is EditorViewModel editor )
+                        {
+                            var header = Assert.IsType<Grid>( title.GetVisualParent() );
+                            var back = header.Children.OfType<Button>().Single();
+                            Assert.Same( editor.CancelCommand, back.Command );
+                            Assert.True( title.Bounds.Right <= back.Bounds.Left );
+                            Assert.InRange( Math.Abs( title.Bounds.Center.Y - back.Bounds.Center.Y ), 0, 1 );
+                            Assert.Equal( fields.Bounds.Width, back.Bounds.Right, 1 );
+                            var delete = column.GetVisualDescendants().OfType<Button>().SingleOrDefault( button =>
+                                button.IsEffectivelyVisible && (button.Command == editor.AskDeleteCommand || button.Command == editor.DeleteCommand) );
+                            if ( editor.IsNew )
+                                Assert.Null( delete );
+                            else
+                                Assert.Equal( "Delete", delete?.Content );
+                        }
+
+                        double previousBottom = 0;
+                        foreach ( var group in fields.Children.OfType<StackPanel>().Where( field => field.IsEffectivelyVisible ) )
+                        {
+                            var input = group.Children.Single( control => control is TextBox or ComboBox or NumericUpDown );
+                            var origin = input.TranslatePoint( default, fields )!.Value;
+                            Assert.Equal( 0, origin.X, 1 );
+                            Assert.Equal( fields.Bounds.Width, input.Bounds.Width, 1 );
+                            Assert.True( origin.Y >= previousBottom, $"{name}: '{input.Name}' overlaps the preceding field." );
+                            previousBottom = origin.Y + input.Bounds.Height;
+                        }
+                    }
                 }
                 if ( name == "products" )
                 {
@@ -87,22 +131,47 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
                     Assert.True( list.Bounds.Height >= 80, $"The product list must remain usable at {width}×{height}. Height: {list.Bounds.Height}" );
                     var summary = pageView.GetVisualDescendants().OfType<ResponsiveGrid>()
                         .Single( grid => grid.Classes.Contains( "productSummary" ) );
-                    Assert.Equal( height >= (width < 600 ? 760 : 700), summary.IsVisible );
+                    Assert.Equal( height >= (width < 600 ? 800 : 700), summary.IsVisible );
                     if ( summary.IsEffectivelyVisible && width < 600 )
                         Assert.Equal( 2, summary.ColumnDefinitions.Count );
                     var search = pageView.GetVisualDescendants().OfType<TextBox>().Single( box => box.PlaceholderText == "Name or SKU" );
                     var categories = pageView.GetVisualDescendants().OfType<ComboBox>().Single();
+                    var filterPanel = search.GetVisualAncestors().OfType<Border>().First( border => border.Classes.Contains( "summaryCard" ) );
+                    var stockSwitch = filterPanel.GetVisualDescendants().OfType<Border>().Single( border => border.Classes.Contains( "stockFilters" ) );
+                    Assert.Single( stockSwitch.GetVisualDescendants().OfType<Button>(), segment => segment.Classes.Contains( "active" ) );
+                    if ( filterPanel.Bounds.Width > 480 )
+                        Assert.Equal( 216, categories.Bounds.Width, 1 );
+                    else if ( width <= 390 )
+                        Assert.Equal( search.Bounds.Width, categories.Bounds.Width, 1 );
                     AssertCaptionCentered( search, "Name or SKU" );
                     AssertCaptionCentered( categories, "All categories" );
                 }
+                if ( pageView is CategoriesView or SuppliersView )
+                {
+                    var search = pageView.GetVisualDescendants().OfType<TextBox>().Single();
+                    Assert.Contains( search.GetVisualAncestors().OfType<Border>(),
+                        border => border.Classes.Contains( "card" ) && border.Classes.Contains( "summaryCard" ) );
+                }
                 if ( pageView is OrderView orderView )
                 {
-                    var panels = orderView.FindControl<ResponsiveGrid>( "OrderPanels" )!;
-                    var (left, right) = (panels.Children[0], panels.Children[1]);
-                    if ( panels.ColumnDefinitions.Count == 2 )
-                        Assert.Equal( left.Bounds.Height, right.Bounds.Height, 1 );
-                    else
-                        Assert.True( right.Bounds.Top >= left.Bounds.Bottom );
+                    var panels = orderView.FindControl<Grid>( "OrderPanels" )!;
+                    var cart = orderView.FindControl<Border>( "OrderCart" )!;
+                    var openCart = orderView.FindControl<Button>( "OpenCartButton" )!;
+                    Assert.Equal( width >= 900, cart.IsEffectivelyVisible );
+                    Assert.Equal( width < 900, openCart.IsEffectivelyVisible );
+                    Assert.Single( orderView.GetVisualDescendants().OfType<ProductFormFilters>() );
+                    if ( page is OrderViewModel { HasMatches: true } )
+                    {
+                        var table = orderView.GetVisualDescendants().OfType<Border>().Single( border => border.Classes.Contains( "listFrame" ) );
+                        var tableHeader = table.GetVisualDescendants().OfType<Grid>()
+                            .Single( grid => grid.Classes.Contains( "tableHeader" ) );
+                        Assert.Equal( table.Bounds.Width > 760, tableHeader.IsEffectivelyVisible );
+                    }
+                    if ( cart.IsEffectivelyVisible )
+                    {
+                        Assert.True( cart.Bounds.Width < panels.Children[0].Bounds.Width );
+                        Assert.Equal( panels.Children[0].Bounds.Top, cart.Bounds.Top, 1 );
+                    }
                 }
                 foreach ( var control in pageView.GetVisualDescendants().OfType<Control>()
                     .Where( c => c.IsEffectivelyVisible && c is Button or TextBox or ComboBox or NumericUpDown or CalendarDatePicker ) )
@@ -122,12 +191,101 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     }, CancellationToken.None );
 
     [Theory]
+    [InlineData( 390 )]
+    [InlineData( 1280 )]
+    public Task History_tabs_stay_above_the_shared_filters( int width ) => fixture.Session.Dispatch( () =>
+    {
+        var model = new HistoryViewModel( new ApiClient() ) { Search = "Hammer" };
+        var window = new Window { Width = width, Height = 820, Content = new HistoryView { DataContext = model } };
+        try
+        {
+            window.Show();
+            Pump();
+            var tabs = window.GetVisualDescendants().OfType<TabControl>().Single();
+            var search = tabs.GetVisualDescendants().OfType<TextBox>().Single( box => box.Name == "HistorySearch" );
+            var movements = (TabItem)tabs.Items[0]!;
+            var orders = (TabItem)tabs.Items[1]!;
+            var direction = tabs.GetVisualDescendants().OfType<Border>()
+                .Single( panel => panel.Classes.Contains( "historyChips" ) );
+            // The same segmented control as the stock filter of the product lists.
+            Assert.True( direction.Classes.Contains( "segmented" ) );
+            Assert.True( movements.TranslatePoint( new Point( 0, movements.Bounds.Height ), window )!.Value.Y <
+                search.TranslatePoint( default, window )!.Value.Y );
+            Assert.Equal( "Hammer", search.Text );
+            Assert.True( direction.IsEffectivelyVisible );
+
+            Click( window, orders );
+            Assert.Equal( 1, model.SelectedTab );
+            Assert.Same( model.Orders, tabs.SelectedContent );
+            Assert.False( direction.IsEffectivelyVisible );
+            Assert.Same( search, tabs.GetVisualDescendants().OfType<TextBox>().Single( box => box.Name == "HistorySearch" ) );
+            Assert.Equal( "Hammer", search.Text );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Theory]
+    [InlineData( 390, false )]
+    [InlineData( 1280, true )]
+    public Task Toast_tells_what_changed_and_closes( int width, bool dark ) => fixture.Session.Dispatch( () =>
+    {
+        var model = CreateShellModel( "Alex Morgan" );
+        model.CurrentPage = new ProductsViewModel( new ApiClient(), null );
+        var view = new MainView { DataContext = model };
+        var window = new Window { Width = width, Height = 720, Content = view, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
+        try
+        {
+            window.Show();
+            Pump();
+            var toast = view.FindControl<Border>( "Toast" )!;
+            Assert.False( toast.IsEffectivelyVisible );
+
+            Toasts.ShowMovement( "HMR-500", "Hammer", "Incoming", 1, 30 );
+            Pump();
+            Assert.True( toast.IsEffectivelyVisible );
+            Assert.Contains( toast.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "+1 Hammer received" );
+            Assert.Contains( toast.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Stock 29 → 30" && text.IsEffectivelyVisible );
+            var link = toast.GetVisualDescendants().OfType<Button>().Single( button => button.Classes.Contains( "link" ) );
+            Assert.True( link.IsEffectivelyVisible );
+            Assert.Equal( "HMR-500", model.CurrentToast!.HistorySearch );
+            Assert.True( toast.Bounds.Right <= window.Bounds.Width );
+            SaveSnapshot( window, $"toast-{width}-{(dark ? "dark" : "light")}" );
+
+            Toasts.ShowMovement( "HMR-500", "Hammer", "Outgoing", 5, 25 );
+            Pump();
+            Assert.Equal( ("−5 Hammer removed", "Stock 30 → 25"), (model.CurrentToast!.Text, model.CurrentToast.Detail) );
+            // A long name wraps the title, while the stock change stays on one line.
+            Toasts.ShowMovement( "HT-103", "Adjustable wrench 250 mm with a very long name", "Incoming", 1, 6 );
+            Pump();
+            var detail = toast.GetVisualDescendants().OfType<TextBlock>().Single( text => text.Text == "Stock 5 → 6" );
+            Assert.True( detail.Bounds.Height < 24 );
+            SaveSnapshot( window, $"toast-long-{width}-{(dark ? "dark" : "light")}" );
+
+            Click( window, toast.GetVisualDescendants().OfType<Button>().Single( button => button.Classes.Contains( "toastClose" ) ) );
+            Assert.False( toast.IsEffectivelyVisible );
+
+            Toasts.Show( "Product saved." );
+            Pump();
+            Assert.False( link.IsEffectivelyVisible );
+            Toasts.ShowError( "The PDF could not be saved." );
+            Pump();
+            Assert.True( toast.Classes.Contains( "error" ) );
+            SaveSnapshot( window, $"toast-error-{width}-{(dark ? "dark" : "light")}" );
+            model.CloseToastCommand.Execute( null );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Theory]
     [InlineData( 390, 0 )]
+    [InlineData( 760, 1 )]
     [InlineData( 800, 1 )]
+    [InlineData( 1100, 2 )]
     [InlineData( 1280, 2 )]
     public Task Navigation_adapts_and_keeps_mobile_drawer_open_when_keyboard_resizes( int width, int layout ) => fixture.Session.Dispatch( () =>
     {
-        var model = CreateShellModel();
+        var username = width == 1100 ? "alexandra.morgan.warehouse" : "Alex Morgan";
+        var model = CreateShellModel( username );
         model.CurrentPage = new ProductsViewModel( new ApiClient(), null );
         var view = new MainView { DataContext = model };
         var window = new Window { Width = width, Height = 820, Content = view };
@@ -147,7 +305,25 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
             {
                 // Products belongs to the catalog group, so the catalog's tabs show under the groups.
                 Assert.True( model.IsCatalog );
-                Assert.True( header.GetVisualDescendants().OfType<Button>().Single( b => b.Classes.Contains( "subTab" ) && b.Classes.Contains( "active" ) ).IsEffectivelyVisible );
+                var tabs = header.GetVisualDescendants().OfType<Button>()
+                    .Where( button => button.IsEffectivelyVisible && button.Classes.Contains( "subTab" ) ).ToArray();
+                Assert.Single( tabs, tab => tab.Classes.Contains( "active" ) );
+                Assert.Equal( 3, tabs.Length );
+                var groups = header.GetVisualDescendants().OfType<StackPanel>().Single( panel => panel.Classes.Contains( "headerLinks" ) );
+                var links = groups.Children.OfType<Button>().ToArray();
+                Assert.Equal( 5, links.Length );
+                Assert.All( links.Concat( tabs ), button =>
+                {
+                    Assert.Single( button.GetVisualDescendants().OfType<AppIcon>() );
+                    Assert.False( string.IsNullOrEmpty( AutomationProperties.GetName( button ) ) );
+                } );
+                Assert.Equal( 3, groups.Children.OfType<Border>().Count( border => border.IsEffectivelyVisible ) );
+                var row = Assert.IsType<Grid>( groups.GetVisualParent() );
+                var profile = row.Children.Single( control => Grid.GetColumn( control ) == 2 );
+                var lastLink = links[^1];
+                var linksEnd = lastLink.TranslatePoint( new Point( lastLink.Bounds.Width, 0 ), row )!.Value.X;
+                Assert.True( linksEnd <= profile.Bounds.Left,
+                    $"Navigation ends at {linksEnd}, but the profile controls start at {profile.Bounds.Left}." );
             }
             if ( layout == 0 )
             {
@@ -168,7 +344,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
             model.ShowMyAccountCommand.Execute( null );
             Pump();
             var account = Assert.IsType<MyAccountViewModel>( model.CurrentPage );
-            Assert.Equal( "Alex Morgan", account.Username );
+            Assert.Equal( username, account.Username );
             Assert.Equal( "Administrator", account.Role );
             Assert.Same( model.LogoutCommand, account.LogoutCommand );
             account.LogoutCommand.Execute( null );
@@ -231,28 +407,197 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         finally { window.Close(); }
     }, CancellationToken.None );
 
-    [Fact]
-    public Task Dark_dropdown_uses_the_app_palette() => fixture.Session.Dispatch( () =>
+    [Theory]
+    [InlineData( 390, 670 )]
+    [InlineData( 1040, 800 )]
+    public Task Stock_picker_filters_products_in_an_overlay( int width, int height ) => fixture.Session.Dispatch( () =>
     {
-        var view = new StockView { DataContext = new StockViewModel( new ApiClient() ) };
-        var window = new Window { Width = 560, Height = 670, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
+        var outOfStock = Sample with { Id = Guid.NewGuid(), Sku = "OTHER-01", Name = "Desk lamp", Stock = 0 };
+        var otherCategory = Sample with { Id = Guid.NewGuid(), Sku = "OTHER-02", Name = "Packing tape", CategoryId = Guid.NewGuid(), CategoryName = "Packing", Stock = 0 };
+        var model = new StockViewModel( new ApiClient() )
+        {
+            Products = [
+                Sample, outOfStock, otherCategory,
+                Sample with { Id = Guid.NewGuid(), Sku = "OTHER-03", Name = "USB-C hub", Stock = 4, IsBelowMinimum = true }
+            ]
+        };
+        var view = new StockView { DataContext = model };
+        var window = new Window { Width = width, Height = height, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
         try
         {
             window.Show();
             Pump();
-            var combo = view.FindControl<ComboBox>( "DirectionBox" )!;
-            var popup = combo.GetTemplateDescendants().OfType<Popup>().Single();
-            popup.ShouldUseOverlayLayer = true;
-            combo.IsDropDownOpen = true;
+            var impact = view.FindControl<StackPanel>( "StockImpact" )!;
+            var trigger = view.FindControl<Button>( "ProductButton" )!;
+            var picker = view.FindControl<ProductPicker>( "ProductSearch" )!;
+            var input = picker.FindControl<ProductFormFilters>( "Filters" )!.FindControl<TextBox>( "SearchBox" )!;
+            Assert.False( impact.IsEffectivelyVisible );
+            Assert.False( picker.IsEffectivelyVisible );
+
+            Click( window, trigger );
+            Assert.True( picker.IsEffectivelyVisible );
+            Assert.False( trigger.IsEffectivelyEnabled );
+            var dialog = picker.FindControl<Border>( "PickerDialog" )!;
+            var close = picker.FindControl<Button>( "CloseButton" )!;
+            var category = picker.GetVisualDescendants().OfType<ComboBox>().Single();
+            Assert.Equal( "Close", AutomationProperties.GetName( close ) );
+            Assert.Equal( AppIconKind.Close, Assert.IsType<AppIcon>( close.Content ).Kind );
+            if ( width >= 1000 )
+            {
+                Assert.True( dialog.Bounds.Width > 680 && dialog.Bounds.Height > 480 );
+                Assert.Equal( 216, category.Bounds.Width, 1 );
+                Assert.True( picker.GetVisualDescendants().OfType<Grid>()
+                    .Single( grid => grid.Classes.Contains( "tableHeader" ) ).IsEffectivelyVisible );
+            }
+            else
+            {
+                Assert.True( dialog.Bounds.Width <= width );
+                Assert.Equal( input.Bounds.Width, category.Bounds.Width, 1 );
+            }
+            SaveSnapshot( window, $"product-picker-catalog-{width}" );
+            category.SelectedItem = model.Categories.Single( item => item.Id == Sample.CategoryId );
+            var outOfStockFilter = picker.GetVisualDescendants().OfType<Button>().Single( button => Equals( button.Content, "Out of stock" ) );
+            Click( window, outOfStockFilter );
+            Assert.Equal( outOfStock, Assert.Single( model.Matches ) );
+
+            var all = picker.GetVisualDescendants().OfType<Button>().Single( button => Equals( button.Content, "All" ) );
+            Click( window, all );
+            Click( window, input );
+            window.KeyTextInput( "OFC-1042" );
             Pump();
-            var border = Assert.IsType<Border>( popup.Child );
-            var background = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>( border.Background );
-            Assert.Equal( Avalonia.Media.Color.Parse( "#18181B" ), background.Color );
-            var selected = border.GetVisualDescendants().OfType<ComboBoxItem>().Single( item => item.IsSelected );
-            var surface = selected.GetTemplateDescendants().OfType<ContentPresenter>().Single();
-            var highlight = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>( surface.Background );
-            Assert.Equal( Avalonia.Media.Color.Parse( "#1E2A44" ), highlight.Color );
-            SaveSnapshot( window, "dropdown-dark" );
+            SaveSnapshot( window, $"product-picker-{width}" );
+            var choice = picker.GetVisualDescendants().OfType<Button>()
+                .Single( button => button.IsEffectivelyVisible && button.DataContext is Product );
+            Click( window, choice );
+            Assert.False( picker.IsEffectivelyVisible );
+            Assert.Equal( Sample, model.SelectedProduct );
+            Assert.True( impact.IsEffectivelyVisible );
+
+            Click( window, view.FindControl<Button>( "OutgoingButton" )! );
+            Assert.Equal( 47, model.StockAfter );
+            model.ApplyStock( new StockChanged( Sample.Id, 20 ) );
+            Pump();
+            Assert.Equal( 19, model.StockAfter );
+
+            Click( window, trigger );
+            Click( window, close );
+            Assert.False( picker.IsEffectivelyVisible );
+            Assert.Equal( Sample.Id, model.SelectedProduct?.Id );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Theory]
+    [InlineData( false )]
+    [InlineData( true )]
+    public Task Operation_feedback_overlays_the_page_and_can_be_closed( bool order ) => fixture.Session.Dispatch( () =>
+    {
+        var api = new ApiClient();
+        ProductFormViewModel model = order ? new OrderViewModel( api ) : new StockViewModel( api );
+        UserControl view = order ? new OrderView() : new StockView();
+        view.DataContext = model;
+        var window = new Window { Width = 480, Height = 670, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
+        try
+        {
+            window.Show();
+            Pump();
+            var notice = view.GetVisualDescendants().OfType<OperationNotice>().Single();
+            var title = view.GetVisualDescendants().OfType<TextBlock>().Single( text => text.Classes.Contains( "title" ) );
+            var origin = title.TranslatePoint( default, window );
+            Assert.False( notice.IsEffectivelyVisible );
+
+            model.Error = "Test error message.";
+            Pump();
+            Assert.True( notice.IsEffectivelyVisible );
+            Assert.Equal( origin, title.TranslatePoint( default, window ) );
+            SaveSnapshot( window, $"operation-notice-{(order ? "order" : "stock")}" );
+            Assert.Contains( notice.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == model.Error && text.IsEffectivelyVisible );
+            Click( window, notice.GetVisualDescendants().OfType<Button>().Single() );
+            Assert.False( notice.IsEffectivelyVisible );
+            Assert.Null( model.Error );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Fact]
+    public Task Long_order_keeps_one_compact_row_per_product() => fixture.Session.Dispatch( () =>
+    {
+        var model = new OrderViewModel( new ApiClient() );
+        var products = Enumerable.Range( 1, 12 )
+            .Select( i => Sample with { Id = Guid.NewGuid(), Sku = $"S-{i:00}", Name = $"Product {i:00}", Stock = i == 2 ? 6 : 48 } ).ToList();
+        model.Products = products;
+        foreach ( var product in products )
+            model.AddProductCommand.Execute( product );
+        model.IncreaseCommand.Execute( model.Lines[1] );
+        var view = new OrderView { DataContext = model };
+        var window = new Window { Width = 1280, Height = 820, Content = view, RequestedThemeVariant = ThemeVariant.Dark };
+        try
+        {
+            window.Show();
+            Pump();
+            var cart = view.FindControl<Border>( "OrderCart" )!;
+            var rows = cart.GetVisualDescendants().OfType<Border>().Where( border => border.Classes.Contains( "cartLine" ) && border.IsEffectivelyVisible ).ToArray();
+            Assert.True( rows.Length >= 8, $"Only {rows.Length} rows fit." );
+            Assert.All( rows.Take( 1 ).Concat( rows.Skip( 2 ) ), row => Assert.True( row.Bounds.Height <= 56, $"Row height {row.Bounds.Height}" ) );
+            Assert.Contains( cart.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "12 products · 13 units" );
+
+            // The scroll bar sits beside the totals, not over them.
+            var scroll = cart.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            var total = rows[0].GetVisualDescendants().OfType<TextBlock>().Single( text => text.Text == "89.90 €" );
+            Assert.True( total.TranslatePoint( new Point( total.Bounds.Width, 0 ), scroll )!.Value.X <= scroll.Bounds.Width - 10 );
+            SaveSnapshot( window, "order-long-1280" );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Fact]
+    public Task Mobile_order_keeps_the_catalog_and_cart_in_sync() => fixture.Session.Dispatch( () =>
+    {
+        var otherProduct = Sample with { Id = Guid.NewGuid(), Sku = "OTHER-01", Name = "Packing tape", CategoryId = Guid.NewGuid(), CategoryName = "Packing" };
+        var soldOut = Sample with { Id = Guid.NewGuid(), Sku = "OFC-1043", Name = "Mouse", Stock = 0 };
+        var model = new OrderViewModel( new ApiClient() ) { Products = [Sample, otherProduct, soldOut] };
+        var view = new OrderView { DataContext = model };
+        var window = new Window { Width = 390, Height = 760, Content = view };
+        try
+        {
+            window.Show();
+            Pump();
+            var open = view.FindControl<Button>( "OpenCartButton" )!;
+            var cart = view.FindControl<Border>( "OrderCart" )!;
+            var search = view.GetVisualDescendants().OfType<TextBox>().Single( box => box.Name == "SearchBox" );
+            var category = view.GetVisualDescendants().OfType<ComboBox>().Single();
+            category.SelectedItem = model.Categories.Single( item => item.Id == Sample.CategoryId );
+            var stockSwitch = view.GetVisualDescendants().OfType<Border>().Single( border => border.Classes.Contains( "stockFilters" ) );
+            var available = stockSwitch.GetVisualDescendants().OfType<Button>().Single( button => Equals( button.Content, "In stock" ) );
+            Click( window, available );
+            Assert.Same( available, stockSwitch.GetVisualDescendants().OfType<Button>().Single( segment => segment.Classes.Contains( "active" ) ) );
+            Assert.Equal( Sample, Assert.Single( model.Matches ) );
+            Click( window, search );
+            window.KeyTextInput( Sample.Sku );
+            Pump();
+            var add = view.GetVisualDescendants().OfType<Button>()
+                .Single( button => button.IsEffectivelyVisible && button.Command == model.AddProductCommand );
+            Assert.False( cart.IsEffectivelyVisible );
+            Assert.True( open.IsEffectivelyVisible );
+            Assert.True( open.TranslatePoint( new Point( 0, open.Bounds.Height ), window )!.Value.Y <= window.Bounds.Height );
+
+            Click( window, add );
+            Assert.Single( model.Lines );
+            Click( window, open );
+            Assert.True( cart.IsEffectivelyVisible );
+            Assert.False( search.IsEffectivelyVisible );
+            Assert.Contains( cart.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == Sample.Name );
+            var increase = cart.GetVisualDescendants().OfType<Button>().Single( button => button.Command == model.IncreaseCommand );
+            Click( window, increase );
+            Assert.Equal( 2 * Sample.Price, model.Total );
+            SaveSnapshot( window, "order-mobile-cart" );
+
+            Click( window, view.FindControl<Button>( "CloseCartButton" )! );
+            Assert.True( search.IsEffectivelyVisible );
+            Assert.Equal( Sample.Sku, search.Text );
+            Assert.Equal( Sample.CategoryId, model.SelectedCategory?.Id );
+            Assert.True( model.ShowsAvailableStock );
+            Assert.Equal( 2, Assert.Single( model.Lines ).Quantity );
         }
         finally { window.Close(); }
     }, CancellationToken.None );
@@ -384,6 +729,36 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     }
 
     [Fact]
+    public Task Catalog_rows_scroll_under_the_header_not_over_it() => fixture.Session.Dispatch( () =>
+    {
+        var catalog = new CatalogModel( _ => { }, _ => { } );
+        catalog.Load( Enumerable.Range( 1, 20 ).Select( i => Sample with { Id = Guid.NewGuid(), Sku = $"S-{i:00}", Name = $"Product {i:00}" } ).ToList() );
+        var view = new ProductsView { DataContext = catalog };
+        var window = new Window { Width = 1280, Height = 720, RequestedThemeVariant = ThemeVariant.Dark, Content = view };
+        try
+        {
+            window.Show();
+            Pump();
+            var list = view.GetVisualDescendants().OfType<ListBox>().Single();
+            Assert.Equal( 0, Assert.IsType<ListBoxItem>( list.ContainerFromIndex( 0 ) ).BorderThickness.Top );
+            var scroll = list.GetTemplateDescendants().OfType<ScrollViewer>().Single();
+            scroll.Offset = new Vector( 0, 90 );
+            Pump();
+            SaveSnapshot( window, "catalog-scrolled-dark" );
+
+            var header = view.GetVisualDescendants().OfType<Grid>().First( grid => grid.Classes.Contains( "tableHeader" ) );
+            var headerBottom = header.TranslatePoint( new Point( 0, header.Bounds.Height ), window )!.Value.Y;
+            var listTop = list.TranslatePoint( default, window )!.Value.Y;
+            Assert.True( listTop >= headerBottom - 0.5, $"list top {listTop}, header bottom {headerBottom}" );
+            // The rule under the header belongs to the list, so scrolling cannot take it away.
+            Assert.Equal( new Thickness( 0, 1, 0, 0 ), list.BorderThickness );
+            Assert.Contains( view.GetVisualDescendants().OfType<Button>(), button => Equals( button.Content, "In stock" ) );
+            Assert.True( scroll.GetTemplateDescendants().OfType<ScrollContentPresenter>().Single().ClipToBounds );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Fact]
     public Task Catalog_loading_waits_without_moving_the_list() => fixture.Session.Dispatch<bool>( async () =>
     {
         var catalog = new CatalogModel();
@@ -504,6 +879,53 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     }
 
     [Fact]
+    public Task Directory_pdfs_include_all_search_results() => fixture.Session.Dispatch( () =>
+    {
+        var stock = new StockSummary( 5, 1200, 2, 1345.60m );
+        var categories = new ExportCategories();
+        categories.Seed( [
+            ..Enumerable.Range( 1, 28 ).Select( index => new Category( Guid.NewGuid(), $"Tööriistad {index:00}" ) { Stock = stock } ),
+            new Category( Guid.NewGuid(), "Office supplies" )
+        ] );
+        categories.Search = "Tööriistad";
+        var suppliers = new ExportSuppliers();
+        suppliers.Seed( [
+            ..Enumerable.Range( 1, 28 ).Select( index => new Supplier( Guid.NewGuid(), $"Põhjala varustus {index:00}",
+                "warehouse-operations@northsupply.example", "+372 5550 0100" ) { Stock = stock } ),
+            new Supplier( Guid.NewGuid(), "Office supplies", null, null )
+        ] );
+        suppliers.Search = "@northsupply.example";
+
+        Assert.Equal( 25, categories.Items.Count );
+        Assert.Equal( 25, suppliers.Items.Count );
+        var categoryReport = categories.CreateReport();
+        var supplierReport = suppliers.CreateReport();
+        Assert.Equal( 28, categoryReport.Rows.Count );
+        Assert.Equal( 28, supplierReport.Rows.Count );
+        Assert.Equal( "Tööriistad 28", categoryReport.Rows[^1][0] );
+        Assert.Equal( "Põhjala varustus 28", supplierReport.Rows[^1][0] );
+
+        if ( Environment.GetEnvironmentVariable( "IM_UI_PDF_SAMPLES" ) is { Length: > 0 } directory )
+        {
+            Directory.CreateDirectory( directory );
+            using var categoryPdf = File.Create( Path.Combine( directory, "categories.pdf" ) );
+            categoryReport.Write( categoryPdf );
+            using var supplierPdf = File.Create( Path.Combine( directory, "suppliers.pdf" ) );
+            supplierReport.Write( supplierPdf );
+        }
+    }, CancellationToken.None );
+
+    private sealed class ExportCategories() : CategoriesViewModel( new ApiClient(), null )
+    {
+        public void Seed( List<Category> rows ) => Show( rows );
+    }
+
+    private sealed class ExportSuppliers() : SuppliersViewModel( new ApiClient(), null )
+    {
+        public void Seed( List<Supplier> rows ) => Show( rows );
+    }
+
+    [Fact]
     public void Catalog_summary_tracks_search_results_and_live_stock_changes()
     {
         var model = new CatalogModel();
@@ -532,13 +954,14 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         }
     }
 
-    private static MainViewModel CreateShellModel()
+    private static MainViewModel CreateShellModel( string username = "Alex Morgan" )
     {
         var model = new MainViewModel();
         // Presentation fixtures never authenticate or contact a server.
         var api = (ApiClient)typeof( MainViewModel ).GetField( "_api", BindingFlags.NonPublic | BindingFlags.Instance )!.GetValue( model )!;
         typeof( ApiClient ).GetProperty( nameof( ApiClient.Role ) )!.SetValue( api, "Admin" );
-        typeof( ApiClient ).GetProperty( nameof( ApiClient.Username ) )!.SetValue( api, "Alex Morgan" );
+        typeof( ApiClient ).GetProperty( nameof( ApiClient.Username ) )!.SetValue( api, username );
+        model.Today = new DaySummary( new DateTime( 2026, 12, 9 ), 18, 36, 39 );
         return model;
     }
 
@@ -560,11 +983,11 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         yield return ("categories", new CategoriesViewModel( api, _ => { } ) { Items = [new Category( Guid.NewGuid(), "Office essentials" ) { Stock = new StockSummary( 29, 1390, 1, 114312.80m ) },
             new Category( Guid.NewGuid(), "Packaging" ) { Stock = new StockSummary( 4, 807, 1, 1985.50m ) }] });
         yield return ("suppliers", new SuppliersViewModel( api, _ => { } ) { Items = [new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" ) { Stock = new StockSummary( 1, 48, 0, 4315.20m ) }] });
-        yield return ("accounts", new AccountsViewModel( api, _ => { } )
-        {
-            Items = [new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ) { CanBeManaged = true },
-                new User( Guid.NewGuid(), "mari.tamm", "WarehouseWorker" ), new User( Guid.NewGuid(), "admin", "Admin" ) { IsCurrentUser = true }]
-        });
+        yield return ("account-details", new AccountDetailsViewModel( api, new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ) { CanBeManaged = true },
+            () => { }, _ => { } ));
+        yield return ("accounts", new SeededAccounts( [new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ) { CanBeManaged = true },
+            new User( Guid.NewGuid(), "mari.tamm", "WarehouseWorker" ), new User( Guid.NewGuid(), "admin", "Admin" ) { IsCurrentUser = true },
+            new User( Guid.NewGuid(), "worker", "Service" )] ));
         var movement = new StockMovementInfo( Guid.NewGuid(), Sample.Id, Sample.Sku, Sample.Name, "Incoming", 20,
             DateTimeOffset.Now, "Supplier delivery with a long note to check wrapping", null );
         var sale = movement with { Id = Guid.NewGuid(), Direction = "Outgoing", Quantity = 2, OrderId = Guid.NewGuid() };
@@ -586,9 +1009,20 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         yield return ("history", history);
         yield return ("order-history", history.Orders);
         yield return ("product-details", new ProductDetailsViewModel( api, Sample, () => { }, _ => { } ) { Movements = [movement, sale] });
-        yield return ("product-editor", new ProductEditorViewModel( api, Sample ));
+        var editorCategory = new Category( Sample.CategoryId, Sample.CategoryName );
+        var editorSupplier = new Supplier( Sample.SupplierId, Sample.SupplierName, null, null );
+        yield return ("product-editor", new ProductEditorViewModel( api, Sample )
+        {
+            Categories = [editorCategory],
+            Suppliers = [editorSupplier],
+            SelectedCategory = editorCategory,
+            SelectedSupplier = editorSupplier
+        });
+        yield return ("product-editor-new", new ProductEditorViewModel( api, null ));
         yield return ("product-editor-delete", new ProductEditorViewModel( api, Sample ) { IsConfirmingDelete = true });
         yield return ("category-editor", new CategoryEditorViewModel( api, null ));
+        yield return ("category-editor-existing", new CategoryEditorViewModel( api, editorCategory ));
+        yield return ("supplier-editor-new", new SupplierEditorViewModel( api, null ));
         yield return ("supplier-editor", new SupplierEditorViewModel( api,
             new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" ) ));
         yield return ("account-editor", new AccountEditorViewModel( api ));
@@ -609,9 +1043,19 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         stock.Products.Add( Sample );
         stock.SelectedProduct = Sample;
         yield return ("stock", stock);
-        var order = new OrderViewModel( api );
-        order.Products.Add( Sample );
+        var mouse = Sample with { Id = Guid.NewGuid(), Sku = "OFC-1043", Name = "Wireless mouse", Price = 25.50m, Stock = 4, IsBelowMinimum = true };
+        var order = new OrderViewModel( api )
+        {
+            Products = [
+                Sample,
+                Sample with { Id = Guid.NewGuid(), Sku = "OFC-1031", Name = "Adjustable desk lamp", Price = 44.90m },
+                Sample with { Id = Guid.NewGuid(), Sku = "OFC-1035", Name = "Label printer", Price = 129m, Stock = 0 },
+                Sample with { Id = Guid.NewGuid(), Sku = "PK-501", Name = "Packing tape 50 mm", Price = 4.60m, Stock = 120 },
+                mouse
+            ]
+        };
         order.Lines.Add( new OrderLine( Sample, 2 ) );
+        order.Lines.Add( new OrderLine( mouse, 1 ) );
         yield return ("order", order);
         yield return ("empty-order", new OrderViewModel( api ));
         var reports = new ReportsViewModel( api );
@@ -651,5 +1095,14 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         using var bitmap = window.CaptureRenderedFrame();
         Assert.NotNull( bitmap );
         bitmap.Save( Path.Combine( directory, name + ".png" ), new Avalonia.Media.Imaging.PngBitmapEncoderOptions() );
+    }
+
+    // An accounts page with a loaded list, so its cards count real accounts.
+    private sealed class SeededAccounts : AccountsViewModel
+    {
+        public SeededAccounts( List<User> users ) : base( new ApiClient(), _ => { } )
+        {
+            Show( users );
+        }
     }
 }

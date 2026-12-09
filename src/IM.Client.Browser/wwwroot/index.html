@@ -4,25 +4,43 @@
     <title>Inventory Manager</title>
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
-    <meta name="theme-color" content="#142A32">
+    <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0A0A0B" media="(prefers-color-scheme: dark)">
     <meta name="description" content="Manage products, stock and orders.">
     <link rel="icon" href="./favicon.ico" sizes="any">
+    <script>
+        // Match the theme applied by Avalonia, before the loader is painted.
+        try {
+            const theme = localStorage.getItem("inventory-manager.theme");
+            if (theme === "Light" || theme === "Dark") {
+                document.documentElement.dataset.theme = theme;
+                for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+                    meta.content = theme === "Dark" ? "#0A0A0B" : "#FAFAFA";
+                }
+            }
+        } catch {
+            // If browser storage is unavailable, the system theme applies.
+        }
+    </script>
+    <link href="./app.css" rel="stylesheet"/>
     <link id="webassembly" rel="preload"/>
     <script type="importmap"></script>
     <script src="main#[.{fingerprint}].js" type="module"></script>
-    <link href="./app.css" rel="stylesheet"/>
 </head>
 <body>
     <div id="out">
         <div class="avalonia-splash" role="status" aria-live="polite">
             <div class="splash-brand">
-                <div class="brand-mark" aria-hidden="true">
-                    <svg width="32" height="32" viewBox="0 -960 960 960" fill="currentColor">
-                        <path d="M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm200 280h240v-80H360v80Zm120 20Z"/>
-                    </svg>
-                </div>
+                <svg width="56" height="56" viewBox="0 0 108 108" aria-hidden="true">
+                    <rect x="10" y="10" width="88" height="88" rx="22" fill="#2563EB"/>
+                    <g transform="translate(22.8 22.8) scale(2.6)" fill="#FFFFFF">
+                        <path d="M12 2.5 20.5 7.2 12 11.9 3.5 7.2Z"/>
+                        <path d="M3 8.4 11.2 13 11.2 21.8 3 17.2Z" fill-opacity="0.82"/>
+                        <path d="M21 8.4 12.8 13 12.8 21.8 21 17.2Z" fill-opacity="0.62"/>
+                    </g>
+                </svg>
                 <h1>Inventory Manager</h1>
-                <p>Loading Inventory Manager…</p>
+                <p>Loading…</p>
                 <div class="loading-track" aria-hidden="true"><div></div></div>
             </div>
         </div>

@@ -1,20 +1,25 @@
-:root { color-scheme: light dark; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f7f9; }
+:root {
+    color-scheme: light dark;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    /* Match the browser loader to the theme resources in AppStyles.axaml. */
+    --page-background: light-dark(#fafafa, #0a0a0b);
+    --text-primary: light-dark(#18181b, #fafafa);
+    --text-secondary: light-dark(#52525b, #a1a1aa);
+    --track-background: light-dark(#e4e4e7, #2e2e33);
+    --accent: light-dark(#2563eb, #60a5fa);
+    background: var(--page-background);
+}
+:root[data-theme="Light"] { color-scheme: light; }
+:root[data-theme="Dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body, #out { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body { overscroll-behavior: none; }
-.avalonia-splash { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: #f5f7f9; color: #1d2939; }
-.splash-brand { text-align: center; max-width: 100%; }
-.brand-mark { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 24px; border-radius: 20px; background: #142a32; color: #a5f0cc; }
-.splash-brand h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 600; letter-spacing: -.7px; margin: 0 0 10px; }
-.splash-brand p { color: #667085; font-size: 14px; margin: 0; }
-.loading-track { width: min(160px, 100%); height: 3px; margin: 28px auto 0; border-radius: 4px; background: #e2e7ed; overflow: hidden; }
-.loading-track div { height: 100%; width: 45%; border-radius: inherit; background: #16755b; animation: loading 1.4s ease-in-out infinite; }
-@keyframes loading { from { transform: translateX(-110%); } to { transform: translateX(330%); } }
-@media (prefers-color-scheme: dark) {
-    :root, .avalonia-splash { background: #121b24; color: #ecf1f6; }
-    .splash-brand p { color: #a6b4c3; }
-    .loading-track { background: #30404f; }
-    .loading-track div { background: #58d3ac; }
-}
-@media (prefers-reduced-motion: reduce) { .loading-track div { animation: none; width: 100%; } }
+.avalonia-splash { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--page-background); color: var(--text-primary); }
+.splash-brand { display: grid; justify-items: center; gap: 12px; text-align: center; max-width: 100%; }
+.splash-brand h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 600; letter-spacing: -.7px; margin: 0; }
+.splash-brand p { color: var(--text-secondary); font-size: 14px; margin: 0; }
+.loading-track { width: min(160px, 100%); height: 3px; margin-top: 8px; border-radius: 4px; background: var(--track-background); overflow: hidden; }
+.loading-track div { height: 100%; width: 40%; border-radius: inherit; background: var(--accent); animation: loading 1s ease-in-out infinite alternate; }
+@keyframes loading { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .loading-track div { animation: none; margin-inline: auto; } }
 .avalonia-splash.splash-close { display: none; }

@@ -47,6 +47,7 @@ public class ViewLocator : IDataTemplate
             OrderViewModel => new OrderView(),
             OrderDetailsViewModel => new OrderDetailsView(),
             SupplierDetailsViewModel => new SupplierDetailsView(),
+            AccountDetailsViewModel => new AccountDetailsView(),
             _ => new TextBlock { Text = "View not found: " + data.GetType().Name }
         };
     }

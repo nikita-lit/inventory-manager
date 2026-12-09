@@ -10,6 +10,8 @@ namespace IM.Client.Features.Login;
 
 public partial class LoginViewModel( ApiClient api, Action onLoggedIn ) : ViewModelBase
 {
+    public LoginPreview Preview { get; } = new();
+
     [ObservableProperty]
     public partial string Username { get; set; } = "";
 
@@ -31,7 +33,8 @@ public partial class LoginViewModel( ApiClient api, Action onLoggedIn ) : ViewMo
         Error = null;
         try
         {
-            await api.LoginAsync( Username.Trim(), Password );
+            // Every username is lowercase, so "Admin" signs in as "admin".
+            await api.LoginAsync( Username.Trim().ToLowerInvariant(), Password );
             onLoggedIn();
         }
         catch ( ApiException e )

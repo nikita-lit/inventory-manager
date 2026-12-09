@@ -1,6 +1,7 @@
 using System;
 using IM.Client.Localization;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IM.Client.Api;
@@ -33,9 +34,22 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsNavigating { get; set; }
 
-    // A short confirmation such as "Product saved"; null hides it.
+    // The message at the bottom of the window, such as "Product saved."; null hides it.
     [ObservableProperty]
-    public partial string? ToastMessage { get; set; }
+    public partial Toast? CurrentToast { get; set; }
+
+    // Today's movements for the status bar; null hides it (logged out, no access or not loaded yet).
+    [ObservableProperty]
+    public partial DaySummary? Today { get; set; }
+
+    private bool _loadingToday;
+    private bool _todayIsStale;
+
+    // Grows on every logout, so an answer for the previous user is dropped.
+    private int _session;
+
+    // Set by the view while the pointer is over the toast, so it does not vanish while being read.
+    public bool IsToastHovered { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor( nameof( IsLoggedIn ) )]
@@ -67,7 +81,7 @@ public partial class MainViewModel : ViewModelBase
     public bool IsStock => CurrentPage is StockViewModel;
     public bool IsOrder => CurrentPage is OrderViewModel;
     public bool IsReports => CurrentPage is ReportsViewModel;
-    public bool IsAccounts => CurrentPage is AccountsViewModel or AccountEditorViewModel;
+    public bool IsAccounts => CurrentPage is AccountsViewModel or AccountDetailsViewModel or AccountEditorViewModel;
     public bool IsMyAccount => CurrentPage is MyAccountViewModel;
     public bool IsSettings => CurrentPage is SettingsViewModel;
 
@@ -95,6 +109,16 @@ public partial class MainViewModel : ViewModelBase
         _api.SessionExpired += OnSessionExpired;
         CurrentPage = new LoginViewModel( _api, OnLoggedIn );
         Toasts.Shown += ShowToast;
+
+        // After midnight the status bar starts the new day even if nothing has moved yet.
+        DispatcherTimer.Run( StartNewDay, TimeSpan.FromMinutes( 1 ) );
+    }
+
+    private bool StartNewDay()
+    {
+        if ( Today is not null && Today.Date != DateTime.Today )
+            _ = LoadTodayAsync();
+        return true;
     }
 
     [RelayCommand]
@@ -175,7 +199,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowAccounts()
     {
-        var page = new AccountsViewModel( _api, ForAdmin<User>( EditAccount ) );
+        var page = new AccountsViewModel( _api, ForAdmin<User>( EditAccount ), OpenAccount );
         Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
@@ -195,6 +219,7 @@ public partial class MainViewModel : ViewModelBase
     private void OnLoggedIn()
     {
         _stock.Start();
+        _ = LoadTodayAsync();
         if ( _api.IsStaff )
             ShowOverview();
         else
@@ -214,6 +239,14 @@ public partial class MainViewModel : ViewModelBase
             history = search => OpenHistory( 0, search );
 
         details = new ProductDetailsViewModel( _api, product, () => ReturnFrom( details!, previous ), edit, history );
+        Open( details, details.LoadCommand.ExecuteAsync( null ) );
+    }
+
+    private void OpenAccount( User user )
+    {
+        var previous = CurrentPage;
+        AccountDetailsViewModel? details = null;
+        details = new AccountDetailsViewModel( _api, user, () => ReturnFrom( details!, previous ), ForAdmin<User>( EditAccount ) );
         Open( details, details.LoadCommand.ExecuteAsync( null ) );
     }
 
@@ -248,27 +281,88 @@ public partial class MainViewModel : ViewModelBase
             stockPage.ReloadStock();
     }
 
-    private async void ShowToast( string message )
+    private async void ShowToast( Toast toast )
     {
-        var toast = ++_lastToast;
-        ToastMessage = message;
-        await Task.Delay( 4000 );
+        var shown = ++_lastToast;
+        CurrentToast = toast;
 
-        // A newer message keeps its own four seconds.
-        if ( toast == _lastToast )
-            ToastMessage = null;
+        // An error stays until it is closed.
+        if ( toast.IsError )
+            return;
+
+        await Task.Delay( 7000 );
+        while ( shown == _lastToast && IsToastHovered )
+            await Task.Delay( 500 );
+
+        // A newer message keeps its own time.
+        if ( shown == _lastToast )
+            CurrentToast = null;
+    }
+
+    [RelayCommand]
+    private void CloseToast()
+    {
+        _lastToast++;
+        CurrentToast = null;
+    }
+
+    [RelayCommand]
+    private void OpenToastHistory()
+    {
+        var toast = CurrentToast;
+        CloseToast();
+        if ( toast?.HistorySearch is not null )
+            OpenHistory( toast.HistoryTab, toast.HistorySearch );
     }
 
     private void OnStockChanged( StockChanged change )
     {
         if ( CurrentPage is IStockPage page )
             page.ApplyStock( change );
+        _ = LoadTodayAsync();
     }
 
     private void OnStockReconnected()
     {
         if ( CurrentPage is IStockPage page )
             page.ReloadStock();
+        _ = LoadTodayAsync();
+    }
+
+    // Several changes in a row (an order of many lines) end in one more request, not one each.
+    private async Task LoadTodayAsync()
+    {
+        if ( !CanMoveStock )
+            return;
+        if ( _loadingToday )
+        {
+            _todayIsStale = true;
+            return;
+        }
+
+        // Not IsLoggedIn: right after login the login page stays on screen until the first page has loaded.
+        var session = _session;
+        _loadingToday = true;
+        try
+        {
+            do
+            {
+                _todayIsStale = false;
+                var day = DateTime.Today;
+                // shortcut: counts at most the API's 500 newest movements of the day; add a summary endpoint if a day ever has more.
+                var movements = await _api.GetMovementsAsync( take: 500, from: day, to: day );
+                if ( session == _session )
+                    Today = DaySummary.From( day, movements );
+            } while ( _todayIsStale && session == _session );
+        }
+        catch ( ApiException )
+        {
+            // The status bar is extra; it keeps the last numbers rather than showing an error.
+        }
+        finally
+        {
+            _loadingToday = false;
+        }
     }
 
     // Only hides the buttons, the API enforces the permission.
@@ -347,6 +441,8 @@ public partial class MainViewModel : ViewModelBase
         _stock.Stop();
         _api.Logout();
         _order = null;
+        _session++;
+        Today = null;
         CurrentPage = new LoginViewModel( _api, OnLoggedIn ) { Error = message };
     }
 }

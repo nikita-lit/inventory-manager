@@ -23,6 +23,8 @@
                     <SolidColorBrush x:Key="WarningBrush" Color="#B45309" />
                     <SolidColorBrush x:Key="WarningSoft" Color="#FEF3C7" />
                     <SolidColorBrush x:Key="ErrorBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="SuccessBrush" Color="#15803D" />
+                    <SolidColorBrush x:Key="BackdropDot" Color="#C8C8CE" />
                     <SolidColorBrush x:Key="ErrorSoft" Color="#FEE2E2" />
                     <SolidColorBrush x:Key="HoverBrush" Color="#F4F4F5" />
                 </ResourceDictionary>
@@ -39,6 +41,8 @@
                     <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24" />
                     <SolidColorBrush x:Key="WarningSoft" Color="#3A2F12" />
                     <SolidColorBrush x:Key="ErrorBrush" Color="#F87171" />
+                    <SolidColorBrush x:Key="SuccessBrush" Color="#4ADE80" />
+                    <SolidColorBrush x:Key="BackdropDot" Color="#303036" />
                     <SolidColorBrush x:Key="ErrorSoft" Color="#3B1D1F" />
                     <SolidColorBrush x:Key="HoverBrush" Color="#27272A" />
                 </ResourceDictionary>
@@ -158,6 +162,55 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
 
+    <!-- The window's status bar: one thin line of small, quiet text with icons. -->
+    <Style Selector="Border.statusBar">
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.statusBar TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.statusBar TextBlock.statusTitle">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="Border.statusBar controls|AppIcon">
+        <Setter Property="Width" Value="13" />
+        <Setter Property="Height" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Border.statusBar controls|AppIcon.received">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- A segmented control for list filters: one inset frame, the chosen segment tinted. -->
+    <Style Selector="Border.segmented">
+        <Setter Property="Background" Value="{DynamicResource InsetBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+    <Style Selector="Button.chip.segment">
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Button.chip.segment.active">
+        <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
     <!-- A dense list in one card with a header row, like the product tables of inventory tools. -->
     <Style Selector="Grid.tableHeader TextBlock">
         <Setter Property="FontSize" Value="12" />
@@ -239,18 +292,50 @@
     </Style>
 
     <!-- The short confirmation shown at the bottom of the window. -->
+    <!-- One look for every message after an action: an icon, the text, an optional link and a close button. -->
     <Style Selector="Border.toast">
-        <Setter Property="Background" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Padding" Value="14,10,8,10" />
         <Setter Property="Margin" Value="16" />
-        <Setter Property="MaxWidth" Value="420" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="MaxWidth" Value="440" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="BoxShadow" Value="0 8 24 0 #40000000" />
     </Style>
-    <Style Selector="Border.toast TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource CardBackground}" />
+    <Style Selector="Border.toast TextBlock.toastText">
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.toast controls|AppIcon.toastIcon">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Margin" Value="0,1,0,0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style Selector="Border.toast.error controls|AppIcon.toastIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <Style Selector="Border.toast.error TextBlock.toastText">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <Style Selector="Border.toast Button.link">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.toast Button.toastClose">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="6" />
+        <Setter Property="Margin" Value="4,-4,0,-4" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
     </Style>
 
     <!-- Rows that open nothing must not react to the mouse, or they look clickable. -->
@@ -356,8 +441,17 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
     <!-- The card edge is the first line; only a table with a header row needs a line above its first row. -->
-    <Style Selector="ListBox.table:not(.headed) ListBoxItem:nth-child(1)">
+    <Style Selector="ListBox.table ListBoxItem:nth-child(1)">
         <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- Under a header the line belongs to the list, not to its first row, so it stays when the rows scroll. -->
+    <Style Selector="ListBox.table.headed">
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Border.tableRule">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource CardBorder}" />
     </Style>
     <Style Selector="ListBox.table.clickable ListBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
@@ -435,19 +529,19 @@
         <Setter Property="Margin" Value="32,24" />
         <Setter Property="MaxWidth" Value="1280" />
     </Style>
-    <!-- Editors and settings: sections with a title and a line of help on the left, their fields on the right. -->
-    <Style Selector="Border.formSection">
-        <Setter Property="Padding" Value="24" />
-        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Style Selector="StackPanel.page.editorPage">
+        <Setter Property="MaxWidth" Value="480" />
+        <Setter Property="Spacing" Value="24" />
     </Style>
-    <Style Selector="StackPanel.sectionIntro">
-        <Setter Property="Spacing" Value="6" />
-        <Setter Property="Margin" Value="0,10,0,0" />
+    <Style Selector="StackPanel.formFields">
+        <Setter Property="Spacing" Value="18" />
     </Style>
-    <Style Selector="StackPanel.sectionIntro TextBlock.secondary">
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="LineHeight" Value="19" />
+    <Style Selector="StackPanel.formFields Label">
+        <Setter Property="Padding" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="TextBlock.fieldHelp">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,6,0,0" />
     </Style>
     <!-- Quantity: minus, the number, plus, in one outlined box. -->
     <Style Selector="Border.stepper">
@@ -464,9 +558,9 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.formFooter">
-        <Setter Property="Background" Value="{DynamicResource InsetBackground}" />
-        <Setter Property="Padding" Value="24,14" />
-        <Setter Property="CornerRadius" Value="0,0,11,11" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="0,14,0,0" />
     </Style>
     <Style Selector="controls|ResponsiveGrid.pageHeader">
         <Setter Property="ColumnSpacing" Value="20" />
@@ -580,14 +674,6 @@
     </Style>
     <Style Selector="TextBox[AcceptsReturn=False]">
         <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <!-- A search field straight on the page, not in a card, needs the card colour to stand out from the page. -->
-    <Style Selector="TextBox.listSearch">
-        <Setter Property="Margin" Value="0,0,0,16" />
-        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
-    </Style>
-    <Style Selector="TextBox.listSearch:pointerover /template/ Border#PART_BorderElement, TextBox.listSearch:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource CardBackground}" />
     </Style>
     <!-- Number and date boxes keep their text centred and indented like the other fields. -->
     <Style Selector="NumericUpDown">

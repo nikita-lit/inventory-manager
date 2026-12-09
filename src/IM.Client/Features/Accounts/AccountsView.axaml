@@ -32,12 +32,44 @@
                     </Button>
                 </WrapPanel>
             </controls:ResponsiveGrid>
-            <TextBox DockPanel.Dock="Top" Classes="listSearch" Text="{Binding Search, Delay=175}" PlaceholderText="{DynamicResource L_Username_or_role}"
-                     AutomationProperties.Name="{DynamicResource L_Search_accounts}">
-                <TextBox.InnerLeftContent>
-                    <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
-                </TextBox.InnerLeftContent>
-            </TextBox>
+            <!-- Hidden until loaded, so the numbers never show zeros first. -->
+            <Panel DockPanel.Dock="Top" IsVisible="{Binding HasLoaded}">
+                <controls:ResponsiveGrid Classes="cards metrics" Columns="4" MinimumColumnWidth="130" Margin="0,0,0,16">
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_All_accounts}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding AccountCount}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Users" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Administrators}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding AdminCount}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Person" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Warehouse_workers}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding WorkerCount}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Service_accounts}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding ServiceCount}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon neutral" VerticalAlignment="Top"><controls:AppIcon Kind="Reports" /></Border>
+                        </Grid>
+                    </Border>
+                </controls:ResponsiveGrid>
+            </Panel>
+            <!-- In a card like the search of the other lists. -->
+            <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16">
+                <TextBox Text="{Binding Search, Delay=175}" PlaceholderText="{DynamicResource L_Username_or_role}"
+                         AutomationProperties.Name="{DynamicResource L_Search_accounts}">
+                    <TextBox.InnerLeftContent>
+                        <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+            </Border>
             <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_accounts_found}" Description="{DynamicResource L_Try_a_different_search_or_add_a_worker_account_}" Icon="Users" IsVisible="{Binding IsEmpty}" />

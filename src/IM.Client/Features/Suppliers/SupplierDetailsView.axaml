@@ -5,9 +5,6 @@
              x:Class="IM.Client.Features.Suppliers.SupplierDetailsView" x:DataType="vm:SupplierDetailsViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="page" Spacing="20">
-            <Button Classes="quiet" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="8,6">
-                <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Back" Width="18" Height="18" VerticalAlignment="Center" /><TextBlock Text="{DynamicResource L_Back}" VerticalAlignment="Center" /></StackPanel>
-            </Button>
             <controls:ResponsiveGrid Classes="pageHeader" MinimumColumnWidth="300" Margin="0,0,0,8">
                 <StackPanel Spacing="6">
                     <TextBlock Classes="title" Text="{Binding Supplier.Name}" />
@@ -18,6 +15,12 @@
                     <Button Content="{DynamicResource L_Edit_supplier}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
                     <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
                         <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                    <Button x:Name="BackButton" Command="{Binding BackCommand}" AutomationProperties.Name="{DynamicResource L_Back}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                            <TextBlock Text="{DynamicResource L_Back}" />
+                        </StackPanel>
                     </Button>
                 </WrapPanel>
             </controls:ResponsiveGrid>

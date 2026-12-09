@@ -20,6 +20,7 @@ public record Product( Guid Id, string Sku, string Name, decimal Price, int Mini
     public bool IsLowStock => IsBelowMinimum && !IsOutOfStock;
     public string Summary => $"{Sku} · {CategoryName} · {SupplierName}";
     public string PickerDetails => $"{Sku} · {StockLabel}";
+    public string PickerLabel => $"{Name} · {Sku}";
     public string StockLabel => IsOutOfStock ? UiLanguage.Text( "Out of stock" ) : UiLanguage.Format( "{0} in stock", Stock );
 
     public Product WithStock( long stock )
@@ -91,6 +92,7 @@ public record OrderResponse( Guid Id, DateTimeOffset CreatedAt, decimal Total, L
 {
     public int Quantity => Lines.Sum( x => x.Quantity );
     public string Number => Id.ToString( "N" )[..8].ToUpperInvariant();
+    public string LinesSummary => string.Join( ", ", Lines.Select( line => $"{line.Quantity} × {line.ProductName}" ) );
 
     // "5 units · Hammer, Gloves +1", so a list row says what was sold.
     public string ItemsSummary

@@ -1,6 +1,4 @@
 using IM.Client.Localization;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
@@ -19,7 +17,21 @@ public partial class OrderViewModel : ProductFormViewModel
     public decimal Total => Lines.Sum( x => x.Total );
     public bool HasLines => Lines.Count > 0;
     public bool HasLowStockLines => Lines.Any( x => x.IsBelowMinimumAfter );
-    public bool CanSubmit => HasLines && !IsConfirming;
+    public bool CanSubmit => HasAvailableLines && !IsConfirming;
+    public string CartSummary => UiLanguage.Format( Lines.Count == 1 ? "Order · {0} line · {1:N2} €" : "Order · {0} lines · {1:N2} €",
+        Lines.Count, Total );
+    public string LinesSummary
+    {
+        get
+        {
+            var units = Lines.Sum( line => line.Quantity );
+            if ( Lines.Count == 1 )
+                return UiLanguage.Format( "1 product · {0:N0} units", units );
+            return UiLanguage.Format( "{0} products · {1:N0} units", Lines.Count, units );
+        }
+    }
+
+    private bool HasAvailableLines => HasLines && Lines.All( line => !line.IsOverStock );
 
     // Set by the first click on Create order; the order is sent after the second.
     [ObservableProperty]
@@ -31,6 +43,8 @@ public partial class OrderViewModel : ProductFormViewModel
         Lines.CollectionChanged += ( _, _ ) =>
         {
             OnPropertyChanged( nameof( Total ) );
+            OnPropertyChanged( nameof( CartSummary ) );
+            OnPropertyChanged( nameof( LinesSummary ) );
             OnPropertyChanged( nameof( HasLines ) );
             OnPropertyChanged( nameof( HasLowStockLines ) );
             OnPropertyChanged( nameof( CanSubmit ) );
@@ -40,36 +54,18 @@ public partial class OrderViewModel : ProductFormViewModel
         };
     }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor( nameof( Matches ), nameof( HasMatches ) )]
-    public partial string Search { get; set; } = "";
-
-    // shortcut: searches the product list the page already loaded; fine for a catalogue of a few hundred products.
-    public List<Product> Matches
-    {
-        get
-        {
-            var term = Search.Trim();
-            IEnumerable<Product> found = Products;
-            if ( term.Length > 0 )
-            {
-                found = found.Where( x => x.Name.Contains( term, StringComparison.CurrentCultureIgnoreCase ) ||
-                                          x.Sku.Contains( term, StringComparison.CurrentCultureIgnoreCase ) );
-            }
-
-            return found.OrderBy( x => x.Name, StringComparer.CurrentCultureIgnoreCase ).Take( 8 ).ToList();
-        }
-    }
-
-    public bool HasMatches => Matches.Count > 0;
-
     protected override void OnPropertyChanged( PropertyChangedEventArgs e )
     {
         base.OnPropertyChanged( e );
         if ( e.PropertyName == nameof( Products ) )
         {
-            OnPropertyChanged( nameof( Matches ) );
-            OnPropertyChanged( nameof( HasMatches ) );
+            for ( var i = 0; i < Lines.Count; i++ )
+            {
+                var line = Lines[i];
+                var product = Products.FirstOrDefault( item => item.Id == line.Product.Id ) ?? line.Product.WithStock( 0 );
+                if ( product != line.Product )
+                    Lines[i] = line with { Product = product };
+            }
         }
     }
 
@@ -118,6 +114,9 @@ public partial class OrderViewModel : ProductFormViewModel
     [RelayCommand]
     private void Submit()
     {
+        if ( !CanSubmit )
+            return;
+
         ClearMessages();
         IsConfirming = true;
     }
@@ -131,6 +130,9 @@ public partial class OrderViewModel : ProductFormViewModel
     [RelayCommand]
     private async Task ConfirmSubmitAsync()
     {
+        if ( !IsConfirming || !HasAvailableLines )
+            return;
+
         ClearMessages();
         IsConfirming = false;
         try
@@ -139,7 +141,8 @@ public partial class OrderViewModel : ProductFormViewModel
             var order = await Api.CreateOrderAsync( new OrderRequest( lines ) );
 
             Lines.Clear();
-            Message = UiLanguage.Format( "Order created. Total: {0:N2} €.", order.Total );
+            Toasts.Show( new Toast( UiLanguage.Format( "Order {0} created", order.Number ),
+                HistorySearch: order.Number, HistoryTab: 1, Detail: UiLanguage.Format( "Total {0:N2} €", order.Total ) ) );
         }
         catch ( ApiException e )
         {

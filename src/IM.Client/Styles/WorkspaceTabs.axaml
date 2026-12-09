@@ -8,6 +8,8 @@
                     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1">
                         <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
                     </Border>
+                    <!-- A page can put controls shared by every tab between the strip and the selected content. -->
+                    <ContentPresenter DockPanel.Dock="Top" Content="{TemplateBinding Tag}" />
                     <Panel ClipToBounds="True">
                         <ContentPresenter Name="PART_SelectedContentHost2" IsVisible="False"
                                           HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"

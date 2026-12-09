@@ -9,7 +9,7 @@
             <Setter Property="ColumnSpacing" Value="16" />
             <Setter Property="RowSpacing" Value="0" />
         </Style>
-        <Style Selector="WrapPanel.historyChips">
+        <Style Selector="Border.historyChips">
             <Setter Property="Grid.Column" Value="1" />
         </Style>
         <ContainerQuery Name="historyFilters" Query="max-width:760">
@@ -17,7 +17,8 @@
                 <Setter Property="ColumnSpacing" Value="0" />
                 <Setter Property="RowSpacing" Value="8" />
             </Style>
-            <Style Selector="WrapPanel.historyChips">
+            <Style Selector="Border.historyChips">
+                <Setter Property="HorizontalAlignment" Value="Left" />
                 <Setter Property="Grid.Column" Value="0" />
                 <Setter Property="Grid.ColumnSpan" Value="2" />
                 <Setter Property="Grid.Row" Value="1" />
@@ -40,34 +41,37 @@
                 </Button>
             </WrapPanel>
         </controls:ResponsiveGrid>
-        <!-- One row like the products filters: search and dates on the left, direction chips on the right; narrow screens move the chips below. -->
-        <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16" Container.Name="historyFilters" Container.Sizing="Width">
-            <Grid Classes="historyFilters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                <controls:ResponsiveGrid Columns="3" MinimumColumnWidth="180" FirstColumnWeight="2" ColumnSpacing="8" RowSpacing="8">
-                    <TextBox Text="{Binding Search, Delay=300}" PlaceholderText="{DynamicResource L_Product__SKU_or_order_number}"
-                             AutomationProperties.Name="{DynamicResource L_Search_history}" VerticalAlignment="Center">
-                        <TextBox.InnerLeftContent>
-                            <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
-                        </TextBox.InnerLeftContent>
-                    </TextBox>
-                    <CalendarDatePicker SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" SelectedDate="{Binding From}"
-                                        DisplayDateEnd="{Binding To}" PlaceholderText="{DynamicResource L_Start_date}"
-                                        AutomationProperties.Name="{DynamicResource L_From}" HorizontalAlignment="Stretch" />
-                    <CalendarDatePicker SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" SelectedDate="{Binding To}"
-                                        DisplayDateStart="{Binding From}" PlaceholderText="{DynamicResource L_End_date}"
-                                        AutomationProperties.Name="{DynamicResource L_To}" HorizontalAlignment="Stretch" />
-                </controls:ResponsiveGrid>
-                <WrapPanel Classes="historyChips" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Center" IsVisible="{Binding IsMovementsTab}">
-                    <Button Classes="chip" Classes.active="{Binding Movements.IsAllShown}" Content="{DynamicResource L_All}"
-                            Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="All" />
-                    <Button Classes="chip" Classes.active="{Binding Movements.IsIncomingShown}" Content="{DynamicResource L_Incoming}"
-                            Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="Incoming" />
-                    <Button Classes="chip" Classes.active="{Binding Movements.IsOutgoingShown}" Content="{DynamicResource L_Outgoing}"
-                            Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="Outgoing" />
-                </WrapPanel>
-            </Grid>
-        </Border>
         <TabControl Classes="workspaceTabs" x:Name="Tabs" SelectedIndex="{Binding SelectedTab}">
+            <TabControl.Tag>
+                <Border Classes="card summaryCard" Margin="0,16,0,0" Container.Name="historyFilters" Container.Sizing="Width">
+                    <Grid Classes="historyFilters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <controls:ResponsiveGrid Columns="3" MinimumColumnWidth="180" FirstColumnWeight="2" ColumnSpacing="8" RowSpacing="8">
+                            <TextBox x:Name="HistorySearch" Text="{Binding Search, Delay=300}" PlaceholderText="{DynamicResource L_Product__SKU_or_order_number}"
+                                     AutomationProperties.Name="{DynamicResource L_Search_history}" VerticalAlignment="Center">
+                                <TextBox.InnerLeftContent>
+                                    <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
+                            <CalendarDatePicker SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" SelectedDate="{Binding From}"
+                                                DisplayDateEnd="{Binding To}" PlaceholderText="{DynamicResource L_Start_date}"
+                                                AutomationProperties.Name="{DynamicResource L_From}" HorizontalAlignment="Stretch" />
+                            <CalendarDatePicker SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy" SelectedDate="{Binding To}"
+                                                DisplayDateStart="{Binding From}" PlaceholderText="{DynamicResource L_End_date}"
+                                                AutomationProperties.Name="{DynamicResource L_To}" HorizontalAlignment="Stretch" />
+                        </controls:ResponsiveGrid>
+                        <Border Classes="historyChips segmented" VerticalAlignment="Center" IsVisible="{Binding IsMovementsTab}">
+                            <WrapPanel ItemSpacing="2" LineSpacing="2">
+                                <Button Classes="chip segment" Classes.active="{Binding Movements.IsAllShown}" Content="{DynamicResource L_All}"
+                                        Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="All" />
+                                <Button Classes="chip segment" Classes.active="{Binding Movements.IsIncomingShown}" Content="{DynamicResource L_Incoming}"
+                                        Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="Incoming" />
+                                <Button Classes="chip segment" Classes.active="{Binding Movements.IsOutgoingShown}" Content="{DynamicResource L_Outgoing}"
+                                        Command="{Binding Movements.ShowDirectionCommand}" CommandParameter="Outgoing" />
+                            </WrapPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </TabControl.Tag>
             <TabItem Header="{DynamicResource L_Stock_movements}" Content="{Binding Movements}" />
             <TabItem Header="{DynamicResource L_Orders}" Content="{Binding Orders}" />
         </TabControl>

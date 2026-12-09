@@ -7,7 +7,7 @@ using IM.Client.ViewModels;
 namespace IM.Client.Features.Suppliers;
 
 public partial class SupplierEditorViewModel( ApiClient api, Supplier? supplier )
-    : EditorViewModel( "supplier", supplier is null )
+    : EditorViewModel( "supplier", supplier is null, supplier?.Name )
 {
     [ObservableProperty]
     public partial string Name { get; set; } = supplier?.Name ?? "";

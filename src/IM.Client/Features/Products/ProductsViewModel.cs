@@ -23,9 +23,9 @@ public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit, A
     [ObservableProperty]
     public partial Category? SelectedCategory { get; set; } = AllCategories;
 
-    // "All", "Low" or "Out": a quick filter on the loaded list, so it needs no new request.
+    // "All", "In", "Low" or "Out": a quick filter on the loaded list, so it needs no new request.
     [ObservableProperty]
-    [NotifyPropertyChangedFor( nameof( IsAllShown ), nameof( IsLowShown ), nameof( IsOutShown ) )]
+    [NotifyPropertyChangedFor( nameof( IsAllShown ), nameof( IsInShown ), nameof( IsLowShown ), nameof( IsOutShown ) )]
     public partial string StockFilter { get; set; } = "All";
 
     // "Name", "Price" or "Stock".
@@ -37,6 +37,7 @@ public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit, A
     [NotifyPropertyChangedFor( nameof( NameSortMark ), nameof( PriceSortMark ), nameof( StockSortMark ) )]
     public partial bool IsSortDescending { get; set; }
     public bool IsAllShown => StockFilter == "All";
+    public bool IsInShown => StockFilter == "In";
     public bool IsLowShown => StockFilter == "Low";
     public bool IsOutShown => StockFilter == "Out";
 
@@ -103,6 +104,8 @@ public partial class ProductsViewModel( ApiClient api, Action<Product?>? edit, A
     protected override IEnumerable<Product> Present( List<Product> items )
     {
         IEnumerable<Product> shown = items;
+        if ( StockFilter == "In" )
+            shown = shown.Where( product => !product.IsOutOfStock );
         if ( StockFilter == "Low" )
             shown = shown.Where( product => product.IsBelowMinimum );
         if ( StockFilter == "Out" )

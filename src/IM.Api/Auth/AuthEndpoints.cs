@@ -11,7 +11,7 @@ public record LoginResponse( string Token, DateTime ExpiresAt, string Role );
 
 // Lowercase only, so "Admin" cannot be registered next to "admin".
 public record CreateUserRequest(
-    [Required, MaxLength( 100 ), RegularExpression( "[a-z0-9._-]+" )] string Username,
+    [Required, MaxLength( 100 ), RegularExpression( "[a-z0-9._-]+", ErrorMessage = "Use lowercase letters, digits, dots, dashes or underscores." )] string Username,
     [Required, MinLength( 8 )] string Password );
 
 public record UserResponse( Guid Id, string Username, string Role );

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using IM.Client.Localization;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,7 +10,8 @@ namespace IM.Client.Features.Accounts;
 public record RoleChoice( string Value, string Label );
 
 // Creates a warehouse worker, or changes the role and password of an existing account.
-public partial class AccountEditorViewModel( ApiClient api, User? user = null ) : EditorViewModel( "account", user is null )
+public partial class AccountEditorViewModel( ApiClient api, User? user = null )
+    : EditorViewModel( "account", user is null, user?.Username )
 {
     public RoleChoice[] Roles { get; } =
     [
@@ -28,10 +30,16 @@ public partial class AccountEditorViewModel( ApiClient api, User? user = null ) 
     [ObservableProperty]
     public partial int RoleIndex { get; set; } = user?.Role == "Admin" ? 1 : 0;
 
+    // Usernames are lowercase, so "Alex" becomes "alex" instead of being refused.
+    private string NewUsername => Username.Trim().ToLowerInvariant();
+
     protected override string? Validate()
     {
         if ( IsNew && string.IsNullOrWhiteSpace( Username ) )
             return UiLanguage.Text( "Enter a username." );
+        // The same rule as the API, so the user gets the hint instead of the raw pattern.
+        if ( IsNew && !Regex.IsMatch( NewUsername, "^[a-z0-9._-]+$" ) )
+            return UiLanguage.Text( "Use lowercase letters, digits, dots, dashes or underscores." );
         if ( ( IsNew || Password.Length > 0 ) && Password.Length < 8 )
             return UiLanguage.Text( "The password must be at least 8 characters long." );
 
@@ -42,7 +50,7 @@ public partial class AccountEditorViewModel( ApiClient api, User? user = null ) 
     {
         if ( user is null )
         {
-            await api.CreateUserAsync( new CreateUserRequest( Username.Trim(), Password ) );
+            await api.CreateUserAsync( new CreateUserRequest( NewUsername, Password ) );
             return;
         }
 

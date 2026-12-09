@@ -7,7 +7,7 @@ using IM.Client.ViewModels;
 namespace IM.Client.Features.Categories;
 
 public partial class CategoryEditorViewModel( ApiClient api, Category? category )
-    : EditorViewModel( "category", category is null )
+    : EditorViewModel( "category", category is null, category?.Name )
 {
     [ObservableProperty]
     public partial string Name { get; set; } = category?.Name ?? "";

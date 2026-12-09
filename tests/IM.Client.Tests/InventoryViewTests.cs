@@ -3,16 +3,63 @@ using IM.Client.Api;
 using IM.Client.Features.Accounts;
 using IM.Client.Features.Categories;
 using IM.Client.Features.History;
+using IM.Client.Features.Login;
+using IM.Client.Features.Main;
 using IM.Client.Features.Orders;
 using IM.Client.Features.Products;
 using IM.Client.Features.Stock;
 using IM.Client.Features.Suppliers;
+using IM.Client.ViewModels;
 using Xunit;
 
 namespace IM.Client.Tests;
 
 public class InventoryViewTests
 {
+    [Fact]
+    public async Task Editor_keeps_delete_confirmation_open_after_a_failed_request()
+    {
+        var editor = new DeleteTestEditor();
+        await editor.DeleteCommand.ExecuteAsync( null );
+        Assert.Equal( 0, editor.DeleteCalls );
+
+        editor.AskDeleteCommand.Execute( null );
+        await editor.DeleteCommand.ExecuteAsync( null );
+        Assert.True( editor.IsConfirmingDelete );
+        Assert.Equal( "Delete failed.", editor.Error );
+
+        editor.KeepItemCommand.Execute( null );
+        Assert.False( editor.IsConfirmingDelete );
+        Assert.Null( editor.Error );
+    }
+
+    private sealed class DeleteTestEditor() : EditorViewModel( "product", false )
+    {
+        public int DeleteCalls { get; private set; }
+        protected override string? Validate() => null;
+        protected override Task SaveItemAsync() => Task.CompletedTask;
+
+        protected override Task DeleteItemAsync()
+        {
+            DeleteCalls++;
+            return Task.FromException( new ApiException( "Delete failed." ) );
+        }
+    }
+
+    [Fact]
+    public void Login_preview_shows_a_complete_month_and_only_low_stock_items()
+    {
+        var preview = new LoginViewModel( new ApiClient(), () => { } ).Preview;
+
+        Assert.Equal( 15, preview.BarHeights.Length );
+        Assert.InRange( preview.SalesTotal, 450m, 16500m );
+        Assert.InRange( preview.SalesGrowth, .04m, .20m );
+        Assert.All( preview.BarHeights, height => Assert.InRange( height, 1, 96 ) );
+        Assert.Equal( 3, preview.LowStock.Select( item => item.Name ).Distinct().Count() );
+        Assert.Single( preview.LowStock, item => item.IsOutOfStock );
+        Assert.All( preview.LowStock, item => Assert.InRange( item.Quantity, 0, item.Minimum - 1 ) );
+    }
+
     private static readonly Product Hammer = new( Guid.NewGuid(), "HMR-1", "Hammer", 12.50m, 5, Guid.NewGuid(),
         "Tools", Guid.NewGuid(), "Supplier", 10, 1, false );
 
@@ -36,6 +83,9 @@ public class InventoryViewTests
 
         model.ShowStockCommand.Execute( "Low" );
         Assert.Equal( ( 2, true ), ( model.Items.Count, model.IsLowShown ) );
+
+        model.ShowStockCommand.Execute( "In" );
+        Assert.Equal( ( 2, true ), ( model.Items.Count, model.IsInShown ) );
 
         model.ShowStockCommand.Execute( "Out" );
         Assert.Single( model.Items );
@@ -122,6 +172,8 @@ public class InventoryViewTests
         Assert.Equal( "WarehouseAlex", Assert.Single( accounts.Items ).Username );
         accounts.Search = "alex";
         Assert.Equal( "WarehouseAlex", Assert.Single( accounts.Items ).Username );
+        // The cards count every account, not only the search results.
+        Assert.Equal( (2, 1, 1, 0), (accounts.AccountCount, accounts.AdminCount, accounts.WorkerCount, accounts.ServiceCount) );
     }
 
     [Theory]
@@ -138,6 +190,47 @@ public class InventoryViewTests
             DateTimeOffset.Now, reason, orderId );
 
         Assert.Equal( source, movement.Source );
+    }
+
+    [Theory]
+    [InlineData( "Admin", 7, true )]
+    [InlineData( "WarehouseWorker", 4, true )]
+    [InlineData( "Service", 2, false )]
+    public void Account_profile_lists_what_the_role_may_do( string role, int allowed, bool canEdit )
+    {
+        var user = new User( Guid.NewGuid(), "someone", role ) { CanBeManaged = role != "Service" };
+        var profile = new AccountDetailsViewModel( new ApiClient(), user, () => { }, _ => { } );
+
+        Assert.Equal( (allowed, 8, canEdit), (profile.AllowedCount, profile.AreaCount, profile.CanEdit) );
+        Assert.Equal( role == "Service", profile.LockedReason is not null );
+    }
+
+    [Fact]
+    public void Status_bar_sums_up_today_in_words()
+    {
+        StockMovementInfo Move( string direction, int quantity ) =>
+            new( Guid.NewGuid(), Hammer.Id, "HMR-1", "Hammer", direction, quantity, DateTimeOffset.Now, null, null );
+
+        var day = new DateTime( 2026, 12, 9 );
+        var today = DaySummary.From( day, [Move( "Incoming", 5 ), Move( "Incoming", 1200 ), Move( "Outgoing", 3 )] );
+        Assert.Equal( new DaySummary( day, 3, 1205, 3 ), today );
+        Assert.Equal( ("09.12.2026", "3 movements", "1,205 received", "3 removed"), (today.DateText, today.MovementsText, today.ReceivedText, today.RemovedText) );
+        Assert.Equal( "1 movement", DaySummary.From( day, [Move( "Outgoing", 1 )] ).MovementsText );
+    }
+
+    [Fact]
+    public void Product_history_shows_the_latest_movements_with_the_stock_they_left()
+    {
+        StockMovementInfo Move( string direction, int quantity ) =>
+            new( Guid.NewGuid(), Hammer.Id, "HMR-1", "Hammer", direction, quantity, DateTimeOffset.Now, null, null );
+        var product = Hammer.WithStock( 10 );
+        var movements = new List<StockMovementInfo> { Move( "Outgoing", 3 ), Move( "Incoming", 5 ) };
+        movements.AddRange( Enumerable.Range( 0, 10 ).Select( _ => Move( "Incoming", 1 ) ) );
+        var model = new ProductDetailsViewModel( new ApiClient(), product, () => { }, null ) { Movements = movements };
+
+        // Newest first: 10 now, 13 before the removal of 3, 8 before the delivery of 5.
+        Assert.Equal( [10L, 13L, 8L], model.RecentMovements.Take( 3 ).Select( row => row.StockAfter ) );
+        Assert.Equal( 8, model.RecentMovements.Count );
     }
 
     [Fact]
@@ -214,6 +307,11 @@ public class InventoryViewTests
         var newAccount = new AccountEditorViewModel( new ApiClient() ) { Password = "long-password" };
         await newAccount.SaveCommand.ExecuteAsync( null );
         Assert.Equal( "Enter a username.", newAccount.Error );
+
+        // Capitals are fine (they become lowercase); a space is not, and the hint says why.
+        newAccount.Username = "Alex Morgan";
+        await newAccount.SaveCommand.ExecuteAsync( null );
+        Assert.Equal( "Use lowercase letters, digits, dots, dashes or underscores.", newAccount.Error );
     }
 
     [Fact]
@@ -252,6 +350,23 @@ public class InventoryViewTests
     {
         Assert.False( new OrderLine( Hammer, 10 ).IsOverStock );
         Assert.True( new OrderLine( Hammer, 11 ).IsOverStock );
+    }
+
+    [Fact]
+    public void Order_updates_availability_and_rechecks_confirmation_when_stock_changes()
+    {
+        var order = new OrderViewModel( new ApiClient() ) { Products = [Hammer] };
+        order.Lines.Add( new OrderLine( Hammer, 2 ) );
+        order.SubmitCommand.Execute( null );
+        Assert.True( order.IsConfirming );
+
+        order.ApplyStock( new StockChanged( Hammer.Id, 1 ) );
+
+        Assert.False( order.IsConfirming );
+        Assert.False( order.CanSubmit );
+        Assert.True( Assert.Single( order.Lines ).IsOverStock );
+        order.DecreaseCommand.Execute( order.Lines[0] );
+        Assert.True( order.CanSubmit );
     }
 
     // Exposes the step that normally runs after the products are loaded from the API.

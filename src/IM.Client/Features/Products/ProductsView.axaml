@@ -5,6 +5,7 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Products.ProductsView" x:DataType="vm:ProductsViewModel">
     <UserControl.Styles>
+        <StyleInclude Source="/Styles/CatalogFilters.axaml" />
         <!-- The product table shows columns on wide screens and stacked details on narrow ones. -->
         <Style Selector=":is(Control).narrowCell">
             <Setter Property="IsVisible" Value="False" />
@@ -15,25 +16,6 @@
             </Style>
             <Style Selector=":is(Control).narrowCell">
                 <Setter Property="IsVisible" Value="True" />
-            </Style>
-        </ContainerQuery>
-        <!-- The second row is empty while the chips sit on the right, so it gets no spacing then. -->
-        <Style Selector="Grid.catalogFilters">
-            <Setter Property="ColumnSpacing" Value="16" />
-            <Setter Property="RowSpacing" Value="0" />
-        </Style>
-        <Style Selector="WrapPanel.stockFilters">
-            <Setter Property="Grid.Column" Value="1" />
-        </Style>
-        <ContainerQuery Name="catalogFilters" Query="max-width:680">
-            <Style Selector="Grid.catalogFilters">
-                <Setter Property="ColumnSpacing" Value="0" />
-                <Setter Property="RowSpacing" Value="8" />
-            </Style>
-            <Style Selector="WrapPanel.stockFilters">
-                <Setter Property="Grid.Column" Value="0" />
-                <Setter Property="Grid.ColumnSpan" Value="2" />
-                <Setter Property="Grid.Row" Value="1" />
             </Style>
         </ContainerQuery>
     </UserControl.Styles>
@@ -88,25 +70,27 @@
             </Panel>
             <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16"
                     Container.Name="catalogFilters" Container.Sizing="Width">
-                <Grid Classes="catalogFilters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                    <controls:ResponsiveGrid MinimumColumnWidth="160" ColumnSpacing="8" RowSpacing="8">
-                        <TextBox PlaceholderText="{DynamicResource L_Name_or_SKU}" AutomationProperties.Name="{DynamicResource L_Search_products_by_name_or_SKU}" VerticalAlignment="Center"
-                                 Text="{Binding Search, Delay=300}">
-                            <TextBox.InnerLeftContent>
-                                <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
-                            </TextBox.InnerLeftContent>
-                        </TextBox>
-                        <ComboBox AutomationProperties.Name="{DynamicResource L_Category}" VerticalAlignment="Center" ItemsSource="{Binding Categories}"
-                                  SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
-                    </controls:ResponsiveGrid>
-                    <WrapPanel Classes="stockFilters" ItemSpacing="6" LineSpacing="6" VerticalAlignment="Center">
-                        <Button Classes="chip" Classes.active="{Binding IsAllShown}" Content="{DynamicResource L_All}"
-                                Command="{Binding ShowStockCommand}" CommandParameter="All" />
-                        <Button Classes="chip" Classes.active="{Binding IsLowShown}" Content="{DynamicResource L_Below_minimum}"
-                                Command="{Binding ShowStockCommand}" CommandParameter="Low" />
-                        <Button Classes="chip" Classes.active="{Binding IsOutShown}" Content="{DynamicResource L_Out_of_stock}"
-                                Command="{Binding ShowStockCommand}" CommandParameter="Out" />
-                    </WrapPanel>
+                <Grid Classes="catalogFilters" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                    <TextBox PlaceholderText="{DynamicResource L_Name_or_SKU}" AutomationProperties.Name="{DynamicResource L_Search_products_by_name_or_SKU}" VerticalAlignment="Center"
+                             Text="{Binding Search, Delay=300}">
+                        <TextBox.InnerLeftContent>
+                            <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                    <ComboBox Classes="catalogCategory" AutomationProperties.Name="{DynamicResource L_Category}" VerticalAlignment="Center"
+                              ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
+                    <Border Classes="stockFilters segmented" VerticalAlignment="Center">
+                        <WrapPanel ItemSpacing="2" LineSpacing="2">
+                            <Button Classes="chip segment" Classes.active="{Binding IsAllShown}" Content="{DynamicResource L_All}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="All" />
+                            <Button Classes="chip segment" Classes.active="{Binding IsInShown}" Content="{DynamicResource L_In_stock}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="In" />
+                            <Button Classes="chip segment" Classes.active="{Binding IsLowShown}" Content="{DynamicResource L_Below_minimum}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="Low" />
+                            <Button Classes="chip segment" Classes.active="{Binding IsOutShown}" Content="{DynamicResource L_Out_of_stock}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="Out" />
+                        </WrapPanel>
+                    </Border>
                 </Grid>
             </Border>
             <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
@@ -116,7 +100,7 @@
             <Border Classes="card listFrame" VerticalAlignment="Top" Container.Name="productTable" Container.Sizing="Width" IsVisible="{Binding HasItems}">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Classes="tableHeader wideCell" ColumnDefinitions="2.2*,*,*,110,130,64"
-                          ColumnSpacing="12" Margin="20,6">
+                          ColumnSpacing="12" Margin="20,10">
                         <Button Classes="sortHeader" Command="{Binding SortCommand}" CommandParameter="Name"
                                 HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource L_Sort_by_product}">
                             <TextBlock Text="{Binding NameSortMark, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Product_0_}" />

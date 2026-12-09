@@ -45,7 +45,7 @@ public partial class ProductEditorViewModel : EditorViewModel
     [ObservableProperty]
     public partial Product? NewerProduct { get; set; }
 
-    public ProductEditorViewModel( ApiClient api, Product? product ) : base( "product", product is null )
+    public ProductEditorViewModel( ApiClient api, Product? product ) : base( "product", product is null, product?.Name )
     {
         _api = api;
         if ( product is not null )
@@ -71,6 +71,7 @@ public partial class ProductEditorViewModel : EditorViewModel
     private void ShowNewer()
     {
         Show( NewerProduct! );
+        Title = Name;
         NewerProduct = null;
         Error = null;
     }

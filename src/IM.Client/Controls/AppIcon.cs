@@ -9,7 +9,7 @@ namespace IM.Client.Controls;
 public enum AppIconKind
 {
     Box, Categories, Truck, Stock, Order, Reports, Users, Logout, Menu, Plus, Search, Refresh, Arrow, Check, Warning,
-    Home, History, Back, Download, Calendar, Person, Settings, ArrowUp, ArrowDown, Euro, Minus, Logo
+    Home, History, Back, Download, Calendar, Person, Settings, ArrowUp, ArrowDown, Euro, Minus, Logo, Close, Undo
 }
 
 // Small, scalable line icons share the foreground of the surrounding control.
@@ -26,6 +26,8 @@ public class AppIcon : TemplatedControl
 
     private static readonly Dictionary<AppIconKind, Geometry> Shapes = new()
     {
+        [AppIconKind.Close] = Geometry.Parse( "M256-200 200-256l224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" ),
+        [AppIconKind.Undo] = Geometry.Parse( "M280-200v-80h284q63 0 109.5-40T720-420q0-60-46.5-100T564-560H312l104 104-56 56-200-200 200-200 56 56-104 104h252q97 0 166.5 63T800-420q0 94-69.5 157T564-200H280Z" ),
         [AppIconKind.ArrowUp] = Geometry.Parse( "M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z" ),
         [AppIconKind.ArrowDown] = Geometry.Parse( "M480-160 160-480l56-57 224 224v-487h80v487l224-224 56 57-320 320Z" ),
         [AppIconKind.Euro] = Geometry.Parse( "M600-120q-118 0-210-67T260-360H120v-80h122q-3-11-3.5-20t-.5-20v-20q0-11 .5-20t3.5-20H120v-80h140q38-106 130-173t210-67q69 0 130.5 26.5T840-756l-56 56q-35-38-82.5-59T600-780q-83 0-148 46t-95 134h243v80H343q-2 11-2.5 20t-.5 20v20q0 11 .5 20t2.5 20h257v80H357q30 88 95 134t148 46q50 0 97.5-21t82.5-59l56 56q-48 47-109.5 73.5T600-120Z" ),

@@ -7,6 +7,20 @@
     <Panel>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="16" Margin="0,16,0,4">
+                <controls:ResponsiveGrid Classes="cards metrics" MinimumColumnWidth="130" IsVisible="{Binding Report, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Revenue____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Report.Total, StringFormat={}{0:N2}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units_sold}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Report.Quantity, StringFormat={}{0:N0}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Order" /></Border>
+                        </Grid>
+                    </Border>
+                </controls:ResponsiveGrid>
                 <Border Classes="card" Padding="20,8,20,20">
                     <controls:ResponsiveGrid Columns="4" MinimumColumnWidth="170" ColumnSpacing="16" RowSpacing="4">
                         <StackPanel>
@@ -31,20 +45,6 @@
                 <TextBlock Classes="error" Text="{Binding DateInputError}"
                            IsVisible="{Binding DateInputError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <controls:ResponsiveGrid Classes="cards metrics" MinimumColumnWidth="130" IsVisible="{Binding Report, Converter={x:Static ObjectConverters.IsNotNull}}">
-                    <Border Classes="card summaryCard">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Revenue____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Report.Total, StringFormat={}{0:N2}}" /></StackPanel>
-                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
-                        </Grid>
-                    </Border>
-                    <Border Classes="card summaryCard">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units_sold}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Report.Quantity, StringFormat={}{0:N0}}" /></StackPanel>
-                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Order" /></Border>
-                        </Grid>
-                    </Border>
-                </controls:ResponsiveGrid>
                 <controls:EmptyState Title="{DynamicResource L_No_sales_in_this_period}" Description="{DynamicResource L_Try_a_different_date_range_or_category_}" Icon="Reports" IsVisible="{Binding IsEmpty}" />
                 <ItemsControl ItemsSource="{Binding Report.Categories}">
                     <ItemsControl.ItemTemplate>

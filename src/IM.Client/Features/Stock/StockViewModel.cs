@@ -10,9 +10,8 @@ namespace IM.Client.Features.Stock;
 
 public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api )
 {
-    public string[] Directions { get; } = ["Incoming", "Outgoing"];
-
     [ObservableProperty]
+    [NotifyPropertyChangedFor( nameof( IsIncoming ) )]
     public partial string Direction { get; set; } = "Incoming";
 
     [ObservableProperty]
@@ -23,7 +22,8 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
     {
         get
         {
-            if ( SelectedProduct is null || Quantity is null || Quantity < 1 )
+            if ( SelectedProduct is null || Quantity is null || Quantity < 1 || Quantity > 1_000_000 ||
+                 Quantity != decimal.Truncate( Quantity.Value ) )
                 return null;
 
             var change = (long)Quantity;
@@ -39,8 +39,11 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
     public partial bool IsConfirmingLowStock { get; set; }
 
     public bool HasPreview => StockAfter is not null;
+    public bool IsIncoming => Direction == "Incoming";
+    public long? StockChange => StockAfter - SelectedProduct?.Stock;
     public bool IsNotEnoughStock => StockAfter < 0;
     public bool IsBelowMinimumAfter => StockAfter >= 0 && StockAfter < SelectedProduct?.MinimumStock;
+    public bool CanSave => HasPreview && !IsNotEnoughStock;
 
     protected override void OnPropertyChanged( PropertyChangedEventArgs e )
     {
@@ -49,8 +52,10 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
         {
             OnPropertyChanged( nameof( StockAfter ) );
             OnPropertyChanged( nameof( HasPreview ) );
+            OnPropertyChanged( nameof( StockChange ) );
             OnPropertyChanged( nameof( IsNotEnoughStock ) );
             OnPropertyChanged( nameof( IsBelowMinimumAfter ) );
+            OnPropertyChanged( nameof( CanSave ) );
 
             // The question was about the old values.
             IsConfirmingLowStock = false;
@@ -58,9 +63,12 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
     }
 
     [RelayCommand]
+    private void SetDirection( string direction ) => Direction = direction;
+
+    [RelayCommand]
     private async Task SaveAsync()
     {
-        if ( !ValidateSelection() )
+        if ( !ValidateSelection() || !CanSave )
             return;
 
         if ( Direction == "Outgoing" && IsBelowMinimumAfter && !IsConfirmingLowStock )
@@ -77,8 +85,10 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
             var request = new StockMovementRequest( product.Id, Direction, (int)Quantity!, Reason.Trim() );
             var movement = await Api.CreateMovementAsync( request );
 
-            Message = UiLanguage.Format( "Saved. {0} stock is now {1}.", product.Name, movement.Stock );
-            Quantity = 1;
+            Toasts.ShowMovement( product.Sku, product.Name, Direction, (int)Quantity!, movement.Stock );
+
+            // Empty, so the form does not preview a second movement that nobody has asked for.
+            Quantity = null;
             Reason = "";
         }
         catch ( ApiException e )
