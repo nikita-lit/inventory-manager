@@ -34,6 +34,10 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
         }
     }
 
+    // Set by the first click on Save when the stock would drop below the minimum.
+    [ObservableProperty]
+    public partial bool IsConfirmingLowStock { get; set; }
+
     public bool HasPreview => StockAfter is not null;
     public bool IsNotEnoughStock => StockAfter < 0;
     public bool IsBelowMinimumAfter => StockAfter >= 0 && StockAfter < SelectedProduct?.MinimumStock;
@@ -47,6 +51,9 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
             OnPropertyChanged( nameof( HasPreview ) );
             OnPropertyChanged( nameof( IsNotEnoughStock ) );
             OnPropertyChanged( nameof( IsBelowMinimumAfter ) );
+
+            // The question was about the old values.
+            IsConfirmingLowStock = false;
         }
     }
 
@@ -55,6 +62,14 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
     {
         if ( !ValidateSelection() )
             return;
+
+        if ( Direction == "Outgoing" && IsBelowMinimumAfter && !IsConfirmingLowStock )
+        {
+            IsConfirmingLowStock = true;
+            return;
+        }
+
+        IsConfirmingLowStock = false;
 
         var product = SelectedProduct!;
         try
@@ -72,5 +87,11 @@ public partial class StockViewModel( ApiClient api ) : ProductFormViewModel( api
         }
 
         await ReloadProductsAsync();
+    }
+
+    [RelayCommand]
+    private void CancelLowStock()
+    {
+        IsConfirmingLowStock = false;
     }
 }

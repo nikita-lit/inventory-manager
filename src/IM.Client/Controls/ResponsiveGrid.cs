@@ -11,13 +11,16 @@ public class ResponsiveGrid : Grid
         AvaloniaProperty.Register<ResponsiveGrid, double>( nameof( MinimumColumnWidth ), 280 );
     public static readonly StyledProperty<int> ColumnsProperty =
         AvaloniaProperty.Register<ResponsiveGrid, int>( nameof( Columns ), 2 );
+    public static readonly StyledProperty<double> FirstColumnWeightProperty =
+        AvaloniaProperty.Register<ResponsiveGrid, double>( nameof( FirstColumnWeight ), 1 );
 
     private int _columnCount;
     private int _rowCount = -1;
+    private double _firstColumnWeight;
 
     static ResponsiveGrid()
     {
-        AffectsMeasure<ResponsiveGrid>( MinimumColumnWidthProperty, ColumnsProperty );
+        AffectsMeasure<ResponsiveGrid>( MinimumColumnWidthProperty, ColumnsProperty, FirstColumnWeightProperty );
     }
 
     public double MinimumColumnWidth
@@ -30,6 +33,12 @@ public class ResponsiveGrid : Grid
     {
         get => GetValue( ColumnsProperty );
         set => SetValue( ColumnsProperty, value );
+    }
+
+    public double FirstColumnWeight
+    {
+        get => GetValue( FirstColumnWeightProperty );
+        set => SetValue( FirstColumnWeightProperty, value );
     }
 
     protected override Size MeasureOverride( Size availableSize )
@@ -59,14 +68,15 @@ public class ResponsiveGrid : Grid
                 index++;
         }
 
-        if ( count != _columnCount || rows != _rowCount )
+        if ( count != _columnCount || rows != _rowCount || FirstColumnWeight != _firstColumnWeight )
         {
             _columnCount = count;
             _rowCount = rows;
+            _firstColumnWeight = FirstColumnWeight;
             ColumnDefinitions.Clear();
             RowDefinitions.Clear();
             for ( var i = 0; i < count; i++ )
-                ColumnDefinitions.Add( new ColumnDefinition( GridLength.Star ) );
+                ColumnDefinitions.Add( new ColumnDefinition( new GridLength( i == 0 ? FirstColumnWeight : 1, GridUnitType.Star ) ) );
             for ( var i = 0; i < rows; i++ )
                 RowDefinitions.Add( new RowDefinition( GridLength.Auto ) );
             Classes.Set( "narrow", count == 1 );

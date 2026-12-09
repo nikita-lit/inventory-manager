@@ -63,21 +63,27 @@ public record OrderLineInfo( Guid ProductId, string ProductName, int Quantity, d
     public decimal Total => Quantity * UnitPrice;
 }
 
-// OrderId is set when the movement comes from an order.
+// OrderId is set when the movement comes from an order, ReversedMovementId when it undoes another movement.
 public record StockMovementInfo( Guid Id, Guid ProductId, string Sku, string ProductName, string Direction, int Quantity,
-    DateTimeOffset OccurredAt, string? Reason, Guid? OrderId )
+    DateTimeOffset OccurredAt, string? Reason, Guid? OrderId, Guid? ReversedMovementId = null, bool IsReversed = false )
 {
+    // The API refuses the rest: orders, reversals and movements already reversed.
+    public bool CanReverse => OrderId is null && ReversedMovementId is null && !IsReversed;
+
     public bool IsIncoming => Direction == "Incoming";
     public string Change => IsIncoming ? $"+{Quantity}" : $"−{Quantity}";
     public string When => OccurredAt.LocalDateTime.ToString( "dd.MM.yyyy HH:mm" );
     public string Details => $"{When} · {Sku} · {Source}";
     public string WhenAndSource => $"{When} · {Source}";
+    public string? OrderNumber => OrderId?.ToString( "N" )[..8].ToUpperInvariant();
     public string Source
     {
         get
         {
             if ( OrderId is not null )
                 return UiLanguage.Text( "Order" );
+            if ( ReversedMovementId is not null )
+                return UiLanguage.Text( "Undo" );
             if ( string.IsNullOrWhiteSpace( Reason ) )
                 return UiLanguage.Text( "Manual movement" );
 

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "client-browser",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/IM.Client.Browser", "--launch-profile", "Browser", "--urls", "http://localhost:5235"],
+      "port": 5235
+    }
+  ]
+}

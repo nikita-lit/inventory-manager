@@ -1,24 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IM.Client.Api;
+using IM.Client.Localization;
 using IM.Client.ViewModels;
 
 namespace IM.Client.Features.Overview;
 
 // One day in the sales chart; Height is the bar height in pixels.
-public record SalesBar( DateOnly Date, decimal Total, double Height )
+public record SalesBar( DateOnly Date, decimal Total, double Height, long Quantity )
 {
-    public string Tip => $"{Date:dd.MM}: {Total:N2} €";
+    public string Tip => UiLanguage.Format( "{0:dd.MM}: {1:N2} € · {2:N0} units", Date, Total, Quantity );
 }
 
 // The first page after logging in, like the dashboards of Zoho Inventory and inFlow.
 public partial class OverviewViewModel( ApiClient api, Action<Product> openProduct, Action showHistory ) : ViewModelBase, IStockPage
 {
-    private const double ChartHeight = 120;
+    private const double ChartHeight = 152;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor( nameof( ProductCount ), nameof( InventoryValue ), nameof( LowStockCount ),
@@ -38,6 +40,17 @@ public partial class OverviewViewModel( ApiClient api, Action<Product> openProdu
     public partial List<SalesBar> Sales { get; set; } = [];
 
     [ObservableProperty]
+    public partial SalesBar? SelectedSale { get; set; }
+
+    protected override void OnPropertyChanged( PropertyChangedEventArgs e )
+    {
+        var date = SelectedSale?.Date;
+        base.OnPropertyChanged( e );
+        if ( e.PropertyName == nameof( Sales ) )
+            SelectedSale = Sales.FirstOrDefault( bar => bar.Date == date ) ?? Sales.LastOrDefault();
+    }
+
+    [ObservableProperty]
     public partial string? Error { get; set; }
 
     // False until the first answer, so no zeros or "all fine" messages show while loading.
@@ -50,7 +63,7 @@ public partial class OverviewViewModel( ApiClient api, Action<Product> openProdu
     public int LowStockCount => Products.Count( x => x.IsBelowMinimum );
     public int OutOfStockCount => Products.Count( x => x.IsOutOfStock );
     public decimal SalesTotal => Sales.Sum( x => x.Total );
-    public long SalesQuantity { get; private set; }
+    public long SalesQuantity => Sales.Sum( x => x.Quantity );
     public DateOnly? FirstSaleDate => Sales.FirstOrDefault()?.Date;
     public DateOnly? LastSaleDate => Sales.LastOrDefault()?.Date;
 
@@ -134,13 +147,10 @@ public partial class OverviewViewModel( ApiClient api, Action<Product> openProdu
         var bars = new List<SalesBar>();
         foreach ( var day in days )
         {
-            var height = 0.0;
-            if ( highest > 0 )
-                height = Math.Max( 2, (double)( day.Total / highest ) * ChartHeight );
-            bars.Add( new SalesBar( day.Date, day.Total, height ) );
+            var height = highest > 0 ? Math.Max( 2, (double)( day.Total / highest ) * ChartHeight ) : 2;
+            bars.Add( new SalesBar( day.Date, day.Total, height, day.Quantity ) );
         }
 
-        SalesQuantity = days.Sum( x => x.Quantity );
         Sales = bars;
     }
 }

@@ -5,23 +5,55 @@
              x:Class="IM.Client.Features.History.MovementsView" x:DataType="vm:MovementsViewModel">
     <Panel>
         <DockPanel Margin="0,16,0,0">
+            <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="6" Margin="0,0,0,12">
+                <Button Classes="chip" Classes.active="{Binding IsAllShown}" Content="{DynamicResource L_All}"
+                        Command="{Binding ShowDirectionCommand}" CommandParameter="All" />
+                <Button Classes="chip" Classes.active="{Binding IsIncomingShown}" Content="{DynamicResource L_Incoming}"
+                        Command="{Binding ShowDirectionCommand}" CommandParameter="Incoming" />
+                <Button Classes="chip" Classes.active="{Binding IsOutgoingShown}" Content="{DynamicResource L_Outgoing}"
+                        Command="{Binding ShowDirectionCommand}" CommandParameter="Outgoing" />
+            </WrapPanel>
+            <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,12" IsVisible="{Binding HasPendingReversal}">
+                <controls:ResponsiveGrid MinimumColumnWidth="260" ColumnSpacing="12" RowSpacing="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock FontWeight="SemiBold" Text="{DynamicResource L_Undo_this_movement_}" />
+                        <TextBlock TextWrapping="Wrap">
+                            <Run Text="{Binding PendingReversal.Change}" /><Run Text=" · " /><Run Text="{Binding PendingReversal.ProductName}" /><Run Text=" · " /><Run Text="{Binding PendingReversal.When}" />
+                        </TextBlock>
+                        <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
+                                   Text="{DynamicResource L_An_opposite_movement_is_added__Both_stay_in_the_history_}" />
+                    </StackPanel>
+                    <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button Classes="accent" Content="{DynamicResource L_Undo_movement}" Command="{Binding ReverseCommand}" />
+                        <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelReverseCommand}" />
+                    </WrapPanel>
+                </controls:ResponsiveGrid>
+            </Border>
             <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_stock_movements_yet}" Icon="Stock"
-                                 Description="{DynamicResource L_Deliveries__removals_and_orders_appear_here_}" IsVisible="{Binding IsEmpty}" />
+            <Panel DockPanel.Dock="Top" IsVisible="{Binding IsEmpty}">
+                <controls:EmptyState Title="{DynamicResource L_No_stock_movements_yet}" Icon="Stock"
+                                     Description="{DynamicResource L_Deliveries__removals_and_orders_appear_here_}" IsVisible="{Binding !IsFiltered}" />
+                <controls:EmptyState Title="{DynamicResource L_No_movements_found}" Icon="Stock"
+                                     Description="{DynamicResource L_Try_a_different_search_or_filter_}" IsVisible="{Binding IsFiltered}" />
+            </Panel>
             <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
                 <DockPanel>
                     <controls:Pager DockPanel.Dock="Bottom" />
                     <ListBox Classes="table" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Stock_movements}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
                                     <StackPanel Spacing="4">
                                         <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                         <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" />
+                                        <TextBlock Classes="badge" Text="{DynamicResource L_Undone}" IsVisible="{Binding IsReversed}" HorizontalAlignment="Left" />
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Classes="change" Classes.incoming="{Binding IsIncoming}"
+                                    <TextBlock Grid.Column="2" Classes="change" Classes.incoming="{Binding IsIncoming}"
                                                Text="{Binding Change}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="{DynamicResource L_Undo_movement}" Classes="rowAction" VerticalAlignment="Center"
+                                            IsVisible="{Binding CanReverse}" CommandParameter="{Binding}"
+                                            Command="{Binding $parent[UserControl].((vm:MovementsViewModel)DataContext).AskReverseCommand}" />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

@@ -24,6 +24,9 @@
         <Style Selector="vm|MainView.mobile TextBlock.metric, vm|MainView.compact TextBlock.metric">
             <Setter Property="FontSize" Value="22" />
         </Style>
+        <Style Selector="vm|MainView.mobile TextBlock.salesTotal">
+            <Setter Property="FontSize" Value="32" />
+        </Style>
         <Style Selector="vm|MainView.mobile Border.card:not(.listFrame)">
             <Setter Property="Padding" Value="16" />
         </Style>

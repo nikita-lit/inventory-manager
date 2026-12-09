@@ -25,7 +25,16 @@
                                  TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88" Text="{Binding Reason}" />
                         <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <TextBlock Classes="success" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <Button Content="{DynamicResource L_Save_movement}" Classes="accent" Command="{Binding SaveCommand}" Margin="0,20,0,0" />
+                        <Button Content="{DynamicResource L_Save_movement}" Classes="accent" Command="{Binding SaveCommand}" Margin="0,20,0,0"
+                                IsVisible="{Binding !IsConfirmingLowStock}" />
+                        <StackPanel Spacing="12" Margin="0,20,0,0" IsVisible="{Binding IsConfirmingLowStock}">
+                            <TextBlock Classes="badge warning" TextWrapping="Wrap"
+                                       Text="{DynamicResource L_The_stock_will_drop_below_its_minimum__Save_anyway_}" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                <Button Content="{DynamicResource L_Save_anyway}" Classes="accent" Command="{Binding SaveCommand}" />
+                                <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelLowStockCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
                 <Border Classes="card">

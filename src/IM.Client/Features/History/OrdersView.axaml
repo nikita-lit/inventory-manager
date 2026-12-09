@@ -8,12 +8,17 @@
         <DockPanel Margin="0,16,0,0">
             <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_orders_yet}" Icon="Order"
-                                 Description="{DynamicResource L_Orders_created_on_the_New_order_page_appear_here_}" IsVisible="{Binding IsEmpty}" />
+            <Panel DockPanel.Dock="Top" IsVisible="{Binding IsEmpty}">
+                <controls:EmptyState Title="{DynamicResource L_No_orders_yet}" Icon="Order"
+                                     Description="{DynamicResource L_Orders_created_on_the_New_order_page_appear_here_}" IsVisible="{Binding !IsFiltered}" />
+                <controls:EmptyState Title="{DynamicResource L_No_orders_found}" Icon="Order"
+                                     Description="{DynamicResource L_Try_a_different_search_or_filter_}" IsVisible="{Binding IsFiltered}" />
+            </Panel>
             <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
                 <DockPanel>
                     <controls:Pager DockPanel.Dock="Bottom" />
-                    <ListBox Classes="table" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Orders}">
+                    <ListBox Classes="table" Classes.clickable="{Binding IsClickable}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             AutomationProperties.Name="{DynamicResource L_Orders}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Spacing="10">

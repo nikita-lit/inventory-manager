@@ -29,6 +29,10 @@ public partial class ProductDetailsViewModel( ApiClient api, Product product, Ac
     [ObservableProperty]
     public partial decimal? Quantity { get; set; } = 1;
 
+    // Set by the first click on Remove stock when the stock would drop below the minimum.
+    [ObservableProperty]
+    public partial bool IsConfirmingRemoval { get; set; }
+
     [ObservableProperty]
     public partial string Reason { get; set; } = "";
 
@@ -83,7 +87,27 @@ public partial class ProductDetailsViewModel( ApiClient api, Product product, Ac
     [RelayCommand]
     private Task RemoveAsync()
     {
+        var after = Product.Stock - Quantity;
+        if ( after >= 0 && after < Product.MinimumStock && !IsConfirmingRemoval )
+        {
+            Error = null;
+            IsConfirmingRemoval = true;
+            return Task.CompletedTask;
+        }
+
         return MoveAsync( "Outgoing" );
+    }
+
+    [RelayCommand]
+    private void CancelRemoval()
+    {
+        IsConfirmingRemoval = false;
+    }
+
+    // The question was about the old quantity.
+    partial void OnQuantityChanged( decimal? value )
+    {
+        IsConfirmingRemoval = false;
     }
 
     public void ApplyStock( StockChanged change )
@@ -100,6 +124,7 @@ public partial class ProductDetailsViewModel( ApiClient api, Product product, Ac
     private async Task MoveAsync( string direction )
     {
         Error = null;
+        IsConfirmingRemoval = false;
         if ( Quantity is null || Quantity < 1 || Quantity != decimal.Truncate( Quantity.Value ) )
         {
             Error = UiLanguage.Text( "Enter a whole quantity." );

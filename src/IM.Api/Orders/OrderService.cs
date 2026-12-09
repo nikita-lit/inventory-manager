@@ -9,9 +9,18 @@ namespace IM.Api.Orders;
 
 public class OrderService( InventoryDbContext db, ProductService products, StockNotifier notifier )
 {
-    public async Task<List<OrderResponse>> GetRecentAsync( int take, CancellationToken cancellationToken )
+    public async Task<List<OrderResponse>> GetRecentAsync( DateTimeOffset? from, DateTimeOffset? to, int take,
+        CancellationToken cancellationToken )
     {
-        var orders = await db.Orders
+        var query = db.Orders.AsQueryable();
+
+        // PostgreSQL accepts only UTC values for timestamptz.
+        if ( from is not null )
+            query = query.Where( x => x.CreatedAt >= from.Value.ToUniversalTime() );
+        if ( to is not null )
+            query = query.Where( x => x.CreatedAt < to.Value.ToUniversalTime() );
+
+        var orders = await query
             .OrderByDescending( x => x.CreatedAt )
             .Take( take )
             .Select( x => new

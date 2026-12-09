@@ -1,6 +1,7 @@
 using IM.Client.Api;
 using IM.Client.Features.Accounts;
 using IM.Client.Features.Categories;
+using IM.Client.Features.History;
 using IM.Client.Features.Orders;
 using IM.Client.Features.Products;
 using IM.Client.Features.Stock;
@@ -139,6 +140,67 @@ public class InventoryViewTests
     }
 
     [Fact]
+    public void History_search_and_direction_filter_the_loaded_movements()
+    {
+        var orderId = Guid.Parse( "abcdef12-0000-0000-0000-000000000000" );
+        var movements = new SearchMovements();
+        movements.Seed( [
+            new StockMovementInfo( Guid.NewGuid(), Hammer.Id, "HMR-1", "Hammer", "Incoming", 5, DateTimeOffset.Now, "Delivery", null ),
+            new StockMovementInfo( Guid.NewGuid(), Hammer.Id, "HMR-1", "Hammer", "Outgoing", 2, DateTimeOffset.Now, null, orderId ),
+            new StockMovementInfo( Guid.NewGuid(), Guid.NewGuid(), "SAW-1", "Saw", "Outgoing", 1, DateTimeOffset.Now, null, null )
+        ] );
+
+        Assert.False( movements.IsFiltered );
+        movements.ShowDirectionCommand.Execute( "Outgoing" );
+        Assert.Equal( ["Hammer", "Saw"], movements.Items.Select( x => x.ProductName ) );
+        movements.Search = "abcdef12";
+        Assert.Equal( 2, Assert.Single( movements.Items ).Quantity );
+        movements.ShowDirectionCommand.Execute( "Incoming" );
+        Assert.True( movements.IsEmpty && movements.IsFiltered );
+    }
+
+    [Fact]
+    public void Only_manual_movements_that_were_not_reversed_can_be_reversed()
+    {
+        var manual = new StockMovementInfo( Guid.NewGuid(), Hammer.Id, "HMR-1", "Hammer", "Incoming", 5, DateTimeOffset.Now, null, null );
+
+        Assert.True( manual.CanReverse );
+        Assert.False( ( manual with { OrderId = Guid.NewGuid() } ).CanReverse );
+        Assert.False( ( manual with { IsReversed = true } ).CanReverse );
+        Assert.False( ( manual with { ReversedMovementId = Guid.NewGuid() } ).CanReverse );
+        Assert.Equal( "Undo", ( manual with { ReversedMovementId = Guid.NewGuid() } ).Source );
+    }
+
+    [Fact]
+    public void Order_asks_before_sending_and_forgets_the_question_when_lines_change()
+    {
+        var order = new OrderViewModel( new ApiClient() );
+        order.Lines.Add( new OrderLine( Hammer, 6 ) );
+
+        order.SubmitCommand.Execute( null );
+        Assert.True( order.IsConfirming );
+        Assert.True( order.HasLowStockLines );
+
+        order.Lines.Add( new OrderLine( Hammer with { Id = Guid.NewGuid() }, 1 ) );
+        Assert.False( order.IsConfirming );
+    }
+
+    [Fact]
+    public void Removal_below_the_minimum_asks_first()
+    {
+        var model = new StockViewModel( new ApiClient() )
+        {
+            Products = [Hammer], SelectedProduct = Hammer, Direction = "Outgoing", Quantity = 6
+        };
+
+        model.SaveCommand.Execute( null );
+        Assert.True( model.IsConfirmingLowStock );
+
+        model.Quantity = 2;
+        Assert.False( model.IsConfirmingLowStock );
+    }
+
+    [Fact]
     public void Order_line_warns_when_quantity_exceeds_stock()
     {
         Assert.False( new OrderLine( Hammer, 10 ).IsOverStock );
@@ -162,6 +224,11 @@ public class InventoryViewTests
     private sealed class SearchSuppliers() : SuppliersViewModel( new ApiClient(), null )
     {
         public void Seed( List<Supplier> items ) => Show( items );
+    }
+
+    private sealed class SearchMovements() : MovementsViewModel( new ApiClient() )
+    {
+        public void Seed( List<StockMovementInfo> items ) => Show( items );
     }
 
     private sealed class SearchAccounts() : AccountsViewModel( new ApiClient(), null )

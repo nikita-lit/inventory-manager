@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -94,19 +95,20 @@ public class ApiClient
         return GetAsync( "api/suppliers", ApiJsonContext.Default.ListSupplier );
     }
 
-    public Task<List<StockMovementInfo>> GetMovementsAsync( Guid? productId = null, int take = 200 )
+    public Task<List<StockMovementInfo>> GetMovementsAsync( Guid? productId = null, int take = 200,
+        DateTime? from = null, DateTime? to = null )
     {
         // An empty productId would be rejected, so it is left out for the full history.
-        var path = $"api/stock-movements?take={take}";
+        var path = $"api/stock-movements?take={take}" + DateRange( from, to );
         if ( productId is not null )
             path += $"&productId={productId}";
 
         return GetAsync( path, ApiJsonContext.Default.ListStockMovementInfo );
     }
 
-    public Task<List<OrderResponse>> GetOrdersAsync( int take = 200 )
+    public Task<List<OrderResponse>> GetOrdersAsync( int take = 200, DateTime? from = null, DateTime? to = null )
     {
-        return GetAsync( $"api/orders?take={take}", ApiJsonContext.Default.ListOrderResponse );
+        return GetAsync( $"api/orders?take={take}" + DateRange( from, to ), ApiJsonContext.Default.ListOrderResponse );
     }
 
     public Task<List<DailySales>> GetDailySalesAsync( int days = 30 )
@@ -180,10 +182,32 @@ public class ApiClient
         return PostAsync( "api/stock-movements", content, ApiJsonContext.Default.StockMovementResponse );
     }
 
+    public Task<StockMovementResponse> ReverseMovementAsync( Guid id )
+    {
+        return PostAsync( $"api/stock-movements/{id}/reversal", null, ApiJsonContext.Default.StockMovementResponse );
+    }
+
     public Task<OrderResponse> CreateOrderAsync( OrderRequest order )
     {
         var content = JsonContent.Create( order, ApiJsonContext.Default.OrderRequest );
         return PostAsync( "api/orders", content, ApiJsonContext.Default.OrderResponse );
+    }
+
+    // Local calendar days as UTC moments; the API excludes "to", so it is the start of the next day.
+    private static string DateRange( DateTime? from, DateTime? to )
+    {
+        var query = "";
+        if ( from is not null )
+            query += "&from=" + Utc( from.Value.Date );
+        if ( to is not null )
+            query += "&to=" + Utc( to.Value.Date.AddDays( 1 ) );
+
+        return query;
+    }
+
+    private static string Utc( DateTime localTime )
+    {
+        return localTime.ToUniversalTime().ToString( "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture );
     }
 
     private async Task<T> GetAsync<T>( string path, JsonTypeInfo<T> type )
@@ -192,7 +216,7 @@ public class ApiClient
         return await ReadAsync( response, type );
     }
 
-    private async Task<T> PostAsync<T>( string path, HttpContent content, JsonTypeInfo<T> type )
+    private async Task<T> PostAsync<T>( string path, HttpContent? content, JsonTypeInfo<T> type )
     {
         using var response = await SendAuthorizedAsync( HttpMethod.Post, path, content, MaybeSaved );
         return await ReadAsync( response, type );

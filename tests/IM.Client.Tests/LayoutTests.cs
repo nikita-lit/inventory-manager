@@ -54,6 +54,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     [InlineData( 1280, 820, false )]
     [InlineData( 390, 844, true )]
     [InlineData( 1280, 820, true )]
+    [InlineData( 1440, 900, true )]
     [InlineData( 844, 390, false )]
     [InlineData( 1920, 1080, true )]
     public Task All_pages_fit_the_viewport( int width, int height, bool dark ) => fixture.Session.Dispatch( () =>
@@ -201,6 +202,30 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     }, CancellationToken.None );
 
     [Fact]
+    public Task Sales_chart_selects_a_day_and_keeps_it_after_refresh() => fixture.Session.Dispatch( () =>
+    {
+        var model = (OverviewViewModel)Pages().Single( page => page.Item1 == "overview" ).Item2;
+        var window = new Window { Width = 1024, Height = 820, Content = new OverviewView { DataContext = model } };
+        try
+        {
+            window.Show();
+            Pump();
+            var chart = window.GetVisualDescendants().OfType<ListBox>().Single( list => list.Classes.Contains( "salesChart" ) );
+            var day = chart.GetVisualDescendants().OfType<ListBoxItem>().ElementAt( 7 );
+            Click( window, day );
+            Assert.Equal( model.Sales[7], model.SelectedSale );
+            Assert.Equal( model.SelectedSale?.Tip, ToolTip.GetTip( day.GetVisualDescendants().OfType<Grid>()
+                .First( grid => ToolTip.GetTip( grid ) is string ) ) );
+            model.Sales = model.Sales.Select( sale => sale with { Total = sale.Total + 1 } ).ToList();
+            Pump();
+            Assert.Same( model.Sales[7], model.SelectedSale );
+            Assert.Same( model.SelectedSale, chart.SelectedItem );
+            SaveSnapshot( window, "sales-chart-selected" );
+        }
+        finally { window.Close(); }
+    }, CancellationToken.None );
+
+    [Fact]
     public Task Dark_dropdown_uses_the_app_palette() => fixture.Session.Dispatch( () =>
     {
         var view = new StockView { DataContext = new StockViewModel( new ApiClient() ) };
@@ -288,6 +313,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
     [Theory]
     [InlineData( 320, 820, false )]
     [InlineData( 1280, 820, true )]
+    [InlineData( 1440, 900, true )]
     [InlineData( 844, 390, true )]
     public Task Report_tabs_and_calendar_keep_their_interactions( int width, int height, bool dark ) => fixture.Session.Dispatch( () =>
     {
@@ -527,7 +553,11 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         yield return ("empty-products", new ProductsViewModel( api, _ => { } ) { IsEmpty = true });
         yield return ("categories", new CategoriesViewModel( api, _ => { } ) { Items = [new Category( Guid.NewGuid(), "Office essentials" )] });
         yield return ("suppliers", new SuppliersViewModel( api, _ => { } ) { Items = [new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" )] });
-        yield return ("accounts", new AccountsViewModel( api, _ => { } ) { Items = [new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" )] });
+        yield return ("accounts", new AccountsViewModel( api, _ => { } )
+        {
+            Items = [new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ),
+                new User( Guid.NewGuid(), "mari.tamm", "WarehouseWorker" ), new User( Guid.NewGuid(), "admin", "Admin" )]
+        });
         var movement = new StockMovementInfo( Guid.NewGuid(), Sample.Id, Sample.Sku, Sample.Name, "Incoming", 20,
             DateTimeOffset.Now, "Supplier delivery with a long note to check wrapping", null );
         var sale = movement with { Id = Guid.NewGuid(), Direction = "Outgoing", Quantity = 2, OrderId = Guid.NewGuid() };
@@ -536,7 +566,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         yield return ("overview", new OverviewViewModel( api, _ => { }, () => { } )
         {
             Products = [Sample, low], RecentOrders = [placed], RecentMovements = [movement, sale],
-            Sales = Enumerable.Range( 0, 30 ).Select( i => new SalesBar( DateOnly.FromDateTime( DateTime.Today ).AddDays( i - 29 ), i * 10, i * 4 ) ).ToList()
+            Sales = Enumerable.Range( 0, 30 ).Select( i => new SalesBar( DateOnly.FromDateTime( DateTime.Today ).AddDays( i - 29 ), i * 10, i * 4, i ) ).ToList()
         });
         var history = new HistoryViewModel( api );
         history.Movements.Items = [movement, sale];

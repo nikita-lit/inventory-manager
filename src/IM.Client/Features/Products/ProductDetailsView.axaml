@@ -80,10 +80,18 @@
                                        FormatString="0" ParsingNumberStyle="Integer" />
                         <Label Content="{DynamicResource L_Reason__optional_}" Target="ReasonBox" />
                         <TextBox x:Name="ReasonBox" PlaceholderText="{DynamicResource L_e_g__Supplier_delivery}" MaxLength="500" Text="{Binding Reason}" />
-                        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,16,0,0">
+                        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,16,0,0" IsVisible="{Binding !IsConfirmingRemoval}">
                             <Button Content="{DynamicResource L_Receive_stock}" Classes="accent" Command="{Binding ReceiveCommand}" />
                             <Button Content="{DynamicResource L_Remove_stock}" Command="{Binding RemoveCommand}" />
                         </WrapPanel>
+                        <StackPanel Spacing="12" Margin="0,16,0,0" IsVisible="{Binding IsConfirmingRemoval}">
+                            <TextBlock Classes="badge warning" TextWrapping="Wrap"
+                                       Text="{DynamicResource L_The_stock_will_drop_below_its_minimum__Remove_anyway_}" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                <Button Content="{DynamicResource L_Remove_anyway}" Classes="accent" Command="{Binding RemoveCommand}" />
+                                <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelRemovalCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </controls:ResponsiveGrid>

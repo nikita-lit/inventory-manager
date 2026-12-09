@@ -2,6 +2,7 @@ using IM.Client.Localization;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IM.Client.Api;
 using IM.Client.ViewModels;
@@ -14,6 +15,11 @@ public partial class OrderViewModel : ProductFormViewModel
 
     public decimal Total => Lines.Sum( x => x.Total );
     public bool HasLines => Lines.Count > 0;
+    public bool HasLowStockLines => Lines.Any( x => x.IsBelowMinimumAfter );
+
+    // Set by the first click on Create order; the order is sent after the second.
+    [ObservableProperty]
+    public partial bool IsConfirming { get; set; }
 
     public OrderViewModel( ApiClient api ) : base( api )
     {
@@ -21,6 +27,10 @@ public partial class OrderViewModel : ProductFormViewModel
         {
             OnPropertyChanged( nameof( Total ) );
             OnPropertyChanged( nameof( HasLines ) );
+            OnPropertyChanged( nameof( HasLowStockLines ) );
+
+            // The question was about the old lines.
+            IsConfirming = false;
         };
     }
 
@@ -51,9 +61,23 @@ public partial class OrderViewModel : ProductFormViewModel
     }
 
     [RelayCommand]
-    private async Task SubmitAsync()
+    private void Submit()
     {
         ClearMessages();
+        IsConfirming = true;
+    }
+
+    [RelayCommand]
+    private void CancelSubmit()
+    {
+        IsConfirming = false;
+    }
+
+    [RelayCommand]
+    private async Task ConfirmSubmitAsync()
+    {
+        ClearMessages();
+        IsConfirming = false;
         try
         {
             var lines = Lines.Select( x => new OrderLineRequest( x.Product.Id, x.Quantity ) ).ToList();

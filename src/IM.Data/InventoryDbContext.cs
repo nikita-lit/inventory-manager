@@ -64,6 +64,8 @@ public class InventoryDbContext( DbContextOptions<InventoryDbContext> options ) 
                 .HasForeignKey( x => x.ProductId ).OnDelete( DeleteBehavior.Restrict );
             entity.HasOne( x => x.OrderLine ).WithOne( x => x.StockMovement )
                 .HasForeignKey<StockMovement>( x => x.OrderLineId ).OnDelete( DeleteBehavior.Restrict );
+            entity.HasOne( x => x.ReversedMovement ).WithOne( x => x.Reversal )
+                .HasForeignKey<StockMovement>( x => x.ReversedMovementId ).OnDelete( DeleteBehavior.Restrict );
             entity.ToTable( table =>
             {
                 table.HasCheckConstraint( "CK_StockMovements_Quantity", "\"Quantity\" > 0" );

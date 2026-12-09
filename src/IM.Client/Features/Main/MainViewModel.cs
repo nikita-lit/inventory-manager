@@ -57,7 +57,7 @@ public partial class MainViewModel : ViewModelBase
 
     public bool IsLoggedIn => CurrentPage is not LoginViewModel;
     public bool IsOverview => CurrentPage is OverviewViewModel;
-    public bool IsHistory => CurrentPage is HistoryViewModel;
+    public bool IsHistory => CurrentPage is HistoryViewModel or OrderDetailsViewModel;
     public bool IsProducts => CurrentPage is ProductsViewModel or ProductEditorViewModel or ProductDetailsViewModel;
     public bool IsCategories => CurrentPage is CategoriesViewModel or CategoryEditorViewModel;
     public bool IsSuppliers => CurrentPage is SuppliersViewModel or SupplierEditorViewModel;
@@ -99,7 +99,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowHistory()
     {
-        var page = new HistoryViewModel( _api );
+        var page = new HistoryViewModel( _api, OpenOrder );
         Open( page, page.Load() );
     }
 
@@ -186,7 +186,15 @@ public partial class MainViewModel : ViewModelBase
         Open( details, details.LoadCommand.ExecuteAsync( null ) );
     }
 
-    // Back to the page the product was opened from, with its search and filters kept.
+    private void OpenOrder( OrderResponse order )
+    {
+        var previous = CurrentPage;
+        OrderDetailsViewModel? details = null;
+        details = new OrderDetailsViewModel( _api, order, () => ReturnFrom( details!, previous ), OpenProduct );
+        Open( details );
+    }
+
+    // Back to the page the product or order was opened from, with its search and filters kept.
     private void ReturnFrom( ViewModelBase page, ViewModelBase previous )
     {
         if ( CurrentPage != page )

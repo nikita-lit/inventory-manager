@@ -5,7 +5,7 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Orders.OrderView" x:DataType="vm:OrderViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="page" Spacing="24" IsEnabled="{Binding !SubmitCommand.IsRunning}">
+        <StackPanel Classes="page" Spacing="24" IsEnabled="{Binding !ConfirmSubmitCommand.IsRunning}">
             <TextBlock Classes="title" Text="{DynamicResource L_New_order}" />
             <controls:ResponsiveGrid x:Name="OrderPanels" Classes="cards" MinimumColumnWidth="330">
                 <Border Classes="card">
@@ -38,6 +38,8 @@
                                                 </TextBlock>
                                                 <TextBlock Classes="badge critical" HorizontalAlignment="Left" TextWrapping="Wrap" IsVisible="{Binding IsOverStock}"
                                                            Text="{Binding Product.Stock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Only__0__in_stock}" />
+                                                <TextBlock Classes="badge warning" HorizontalAlignment="Left" TextWrapping="Wrap" IsVisible="{Binding IsBelowMinimumAfter}"
+                                                           Text="{DynamicResource L_Drops_below_its_minimum}" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Spacing="4" HorizontalAlignment="Right">
                                                 <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold" HorizontalAlignment="Right" />
@@ -56,7 +58,17 @@
                                 <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" Classes="metric rowDetails" />
                             </controls:ResponsiveGrid>
                             <Button Content="{DynamicResource L_Create_order}" Classes="accent" IsEnabled="{Binding HasLines}" Command="{Binding SubmitCommand}"
-                                    HorizontalAlignment="Stretch" />
+                                    HorizontalAlignment="Stretch" IsVisible="{Binding !IsConfirming}" />
+                            <StackPanel Spacing="12" IsVisible="{Binding IsConfirming}">
+                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Text="{Binding Total, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Create_this_order_for__0_N2____}" />
+                                <TextBlock Classes="badge warning" TextWrapping="Wrap" IsVisible="{Binding HasLowStockLines}"
+                                           Text="{DynamicResource L_Some_products_will_drop_below_their_minimum_}" />
+                                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                    <Button Content="{DynamicResource L_Create_order}" Classes="accent" Command="{Binding ConfirmSubmitCommand}" />
+                                    <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelSubmitCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

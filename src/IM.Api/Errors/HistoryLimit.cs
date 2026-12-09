@@ -15,4 +15,10 @@ public static class HistoryLimit
 
         return take.Value;
     }
+
+    public static void CheckRange( DateTimeOffset? from, DateTimeOffset? to )
+    {
+        if ( from > to )
+            throw ApiException.BadRequest( "from must be on or before to." );
+    }
 }

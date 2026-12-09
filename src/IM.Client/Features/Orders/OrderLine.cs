@@ -8,4 +8,5 @@ public record OrderLine( Product Product, int Quantity )
 
     // Shown before sending, the API still makes the final check.
     public bool IsOverStock => Quantity > Product.Stock;
+    public bool IsBelowMinimumAfter => !IsOverStock && Product.Stock - Quantity < Product.MinimumStock;
 }

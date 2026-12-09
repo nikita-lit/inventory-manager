@@ -21,7 +21,7 @@ public record StockMovementResponse(
     string? Reason,
     long Stock );
 
-// OrderId is set when the movement comes from an order.
+// OrderId is set when the movement comes from an order, ReversedMovementId when it undoes another movement.
 public record StockMovementHistoryItem(
     Guid Id,
     Guid ProductId,
@@ -31,13 +31,21 @@ public record StockMovementHistoryItem(
     int Quantity,
     DateTimeOffset OccurredAt,
     string? Reason,
-    Guid? OrderId );
+    Guid? OrderId,
+    Guid? ReversedMovementId,
+    bool IsReversed );
 
 public static class StockEndpoints
 {
     public static void MapStockEndpoints( this IEndpointRouteBuilder app )
     {
         app.MapPost( "/api/stock-movements", Create )
+            .Produces<StockMovementResponse>( StatusCodes.Status201Created )
+            .ProducesProblem( StatusCodes.Status404NotFound )
+            .ProducesProblem( StatusCodes.Status409Conflict )
+            .RequireAuthorization( Policies.Staff );
+
+        app.MapPost( "/api/stock-movements/{id:guid}/reversal", Reverse )
             .Produces<StockMovementResponse>( StatusCodes.Status201Created )
             .ProducesProblem( StatusCodes.Status404NotFound )
             .ProducesProblem( StatusCodes.Status409Conflict )
@@ -50,11 +58,13 @@ public static class StockEndpoints
     }
 
     // Newest first; take limits the answer, so the history can grow without slowing the page.
-    private static async Task<IResult> GetHistory( Guid? productId, int? take, StockService service,
-        CancellationToken cancellationToken )
+    // from is inclusive and to exclusive, so a client can send the start of the day after its last day.
+    private static async Task<IResult> GetHistory( Guid? productId, DateTimeOffset? from, DateTimeOffset? to,
+        int? take, StockService service, CancellationToken cancellationToken )
     {
         var limit = HistoryLimit.Parse( take );
-        return Results.Ok( await service.GetHistoryAsync( productId, limit, cancellationToken ) );
+        HistoryLimit.CheckRange( from, to );
+        return Results.Ok( await service.GetHistoryAsync( productId, from, to, limit, cancellationToken ) );
     }
 
     private static async Task<IResult> Create( StockMovementRequest request, StockService service,
@@ -62,5 +72,11 @@ public static class StockEndpoints
     {
         var movement = await service.CreateMovementAsync( request, cancellationToken );
         return Results.Json( movement, statusCode: StatusCodes.Status201Created );
+    }
+
+    private static async Task<IResult> Reverse( Guid id, StockService service, CancellationToken cancellationToken )
+    {
+        var reversal = await service.ReverseAsync( id, cancellationToken );
+        return Results.Json( reversal, statusCode: StatusCodes.Status201Created );
     }
 }

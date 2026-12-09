@@ -25,24 +25,33 @@
             <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_accounts_found}" Description="{DynamicResource L_Try_a_different_search_or_add_a_worker_account_}" Icon="Users" IsVisible="{Binding IsEmpty}" />
-            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}">
-                <DockPanel>
-                    <controls:Pager DockPanel.Dock="Bottom" />
-                    <ListBox Classes="table" ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Accounts}">
-                        <ListBox.ItemTemplate>
+            <DockPanel IsVisible="{Binding HasItems}">
+                <controls:Pager DockPanel.Dock="Bottom" />
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Accounts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <controls:ResponsiveGrid Classes="cards" Columns="3" MinimumColumnWidth="220" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid ColumnDefinitions="44,*" ColumnSpacing="16">
-                                    <Border Classes="iconTile" VerticalAlignment="Center"><controls:AppIcon Kind="Users" /></Border>
-                                    <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Classes="badge" Text="{Binding RoleLabel}" HorizontalAlignment="Left" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Grid>
+                                <Border Classes="card" Padding="16">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Classes="iconTile" Width="38" Height="38" CornerRadius="8" VerticalAlignment="Center">
+                                            <controls:AppIcon Kind="Person" Width="20" Height="20" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="badge" Text="{Binding RoleLabel}" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </Border>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
         </DockPanel>
         <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
     </Panel>

@@ -29,11 +29,13 @@ public static class OrderEndpoints
             .RequireAuthorization( Policies.Staff );
     }
 
-    // Newest first, with their lines.
-    private static async Task<IResult> GetAll( int? take, OrderService service, CancellationToken cancellationToken )
+    // Newest first, with their lines; from is inclusive and to exclusive.
+    private static async Task<IResult> GetAll( DateTimeOffset? from, DateTimeOffset? to, int? take,
+        OrderService service, CancellationToken cancellationToken )
     {
         var limit = HistoryLimit.Parse( take );
-        return Results.Ok( await service.GetRecentAsync( limit, cancellationToken ) );
+        HistoryLimit.CheckRange( from, to );
+        return Results.Ok( await service.GetRecentAsync( from, to, limit, cancellationToken ) );
     }
 
     private static async Task<IResult> Create( OrderRequest request, OrderService service,
