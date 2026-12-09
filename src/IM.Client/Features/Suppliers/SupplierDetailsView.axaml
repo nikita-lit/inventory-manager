@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.Suppliers"
+             x:Class="IM.Client.Features.Suppliers.SupplierDetailsView" x:DataType="vm:SupplierDetailsViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page" Spacing="20">
+            <Button Classes="quiet" Command="{Binding BackCommand}" HorizontalAlignment="Left" Padding="8,6">
+                <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Back" Width="18" Height="18" VerticalAlignment="Center" /><TextBlock Text="{DynamicResource L_Back}" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+            <controls:ResponsiveGrid Classes="pageHeader" MinimumColumnWidth="300" Margin="0,0,0,8">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="title" Text="{Binding Supplier.Name}" />
+                    <TextBlock Classes="secondary" Text="{Binding Supplier.Email}" IsVisible="{Binding Supplier.Email, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="secondary" Text="{Binding Supplier.Phone}" IsVisible="{Binding Supplier.Phone, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <WrapPanel Classes="actions">
+                    <Button Content="{DynamicResource L_Edit_supplier}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:ResponsiveGrid Classes="cards metrics" Columns="4" MinimumColumnWidth="130">
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding ProductCount}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Box" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding UnitsInStock, StringFormat={}{0:N0}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding StockValue, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" /><TextBlock Classes="metric" Foreground="{DynamicResource WarningBrush}" Text="{Binding LowStockCount}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon warning" VerticalAlignment="Top"><controls:AppIcon Kind="Warning" /></Border>
+                    </Grid>
+                </Border>
+            </controls:ResponsiveGrid>
+            <controls:EmptyState Title="{DynamicResource L_No_products_from_this_supplier}" Icon="Box"
+                                 Description="{DynamicResource L_Products_with_this_supplier_appear_here_}" IsVisible="{Binding ShowsNoProducts}" />
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasProducts}">
+                <ListBox Classes="table clickable" ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}"
+                         AutomationProperties.Name="{DynamicResource L_Products}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap">
+                                        <Run Text="{Binding Sku}" /><Run Text=" · " /><Run Text="{Binding Price, StringFormat={}{0:N2} €}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="badge" Classes.warning="{Binding IsLowStock}" Classes.critical="{Binding IsOutOfStock}"
+                                           Text="{Binding StockLabel}" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

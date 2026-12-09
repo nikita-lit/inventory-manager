@@ -184,7 +184,8 @@ public class StockSocketTests( PostgresFixture postgres ) : IClassFixture<Postgr
     [Fact]
     public async Task Connection_ends_when_the_token_expires()
     {
-        using var socket = await ConnectAsync( CreateToken( DateTime.UtcNow.AddSeconds( 2 ) ) );
+        var admin = await _db.Users.AsNoTracking().SingleAsync( x => x.Username == "admin" );
+        using var socket = await ConnectAsync( CreateToken( admin, DateTime.UtcNow.AddSeconds( 2 ) ) );
 
         var result = await socket.ReceiveAsync( new byte[1024], Timeout( 10 ) );
 
@@ -228,7 +229,8 @@ public class StockSocketTests( PostgresFixture postgres ) : IClassFixture<Postgr
         return new CancellationTokenSource( TimeSpan.FromSeconds( seconds ) ).Token;
     }
 
-    private static string CreateToken( DateTime expiresAt )
+    // Like a login token of this account, but with a chosen expiry.
+    private static string CreateToken( User user, DateTime expiresAt )
     {
         var key = new SymmetricSecurityKey( Encoding.UTF8.GetBytes( ApiFactory.JwtKey ) );
         return new JsonWebTokenHandler().CreateToken( new SecurityTokenDescriptor
@@ -237,7 +239,12 @@ public class StockSocketTests( PostgresFixture postgres ) : IClassFixture<Postgr
             Audience = AuthService.Issuer,
             Expires = expiresAt,
             SigningCredentials = new SigningCredentials( key, SecurityAlgorithms.HmacSha256 ),
-            Subject = new ClaimsIdentity( [new Claim( AuthService.RoleClaim, nameof( UserRole.Admin ) )] )
+            Subject = new ClaimsIdentity(
+            [
+                new Claim( JwtRegisteredClaimNames.Sub, user.Id.ToString() ),
+                new Claim( AuthService.RoleClaim, user.Role.ToString() ),
+                new Claim( AuthService.VersionClaim, user.TokenVersion.ToString() )
+            ] )
         } );
     }
 }

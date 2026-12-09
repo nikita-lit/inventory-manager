@@ -38,12 +38,17 @@
 
         <DockPanel Classes="page">
             <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="292">
-                <TextBlock Classes="title" Text="{DynamicResource L_Products}" />
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="title" Text="{DynamicResource L_Products}" />
+                    <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Everything_you_stock__with_prices_and_stock_levels_}" />
+                </StackPanel>
                 <WrapPanel Classes="actions">
                     <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}">
                         <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_product}" /></StackPanel>
                     </Button>
-                    <Button Content="{DynamicResource L_Export_PDF}" Click="ExportPdf" />
+                    <Button Click="ExportPdf">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Download" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Export_PDF}" /></StackPanel>
+                    </Button>
                     <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
                         <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
                     </Button>
@@ -53,16 +58,28 @@
             <Panel DockPanel.Dock="Top" IsVisible="{Binding HasLoaded}">
                 <controls:ResponsiveGrid Classes="productSummary cards metrics" Columns="4" MinimumColumnWidth="130" Margin="0,0,0,16">
                     <Border Classes="card summaryCard">
-                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Matching_products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding VisibleProducts}" /></StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Matching_products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding VisibleProducts}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Box" /></Border>
+                        </Grid>
                     </Border>
                     <Border Classes="card summaryCard">
-                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units_in_stock}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding UnitsInStock, StringFormat={}{0:N0}}" /></StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units_in_stock}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding UnitsInStock, StringFormat={}{0:N0}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                        </Grid>
                     </Border>
                     <Border Classes="card summaryCard">
-                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding InventoryValue, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding InventoryValue, StringFormat={}{0:N2}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                        </Grid>
                     </Border>
                     <Border Classes="card summaryCard">
-                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" /><TextBlock Classes="metric" Foreground="{DynamicResource WarningBrush}" Text="{Binding LowStockCount}" /></StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" /><TextBlock Classes="metric" Foreground="{DynamicResource WarningBrush}" Text="{Binding LowStockCount}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon warning" VerticalAlignment="Top"><controls:AppIcon Kind="Warning" /></Border>
+                        </Grid>
                     </Border>
                 </controls:ResponsiveGrid>
             </Panel>
@@ -71,7 +88,11 @@
                 <Grid Classes="catalogFilters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
                     <controls:ResponsiveGrid MinimumColumnWidth="160" ColumnSpacing="8" RowSpacing="8">
                         <TextBox PlaceholderText="{DynamicResource L_Name_or_SKU}" AutomationProperties.Name="{DynamicResource L_Search_products_by_name_or_SKU}" VerticalAlignment="Center"
-                                 Text="{Binding Search, Delay=300}" />
+                                 Text="{Binding Search, Delay=300}">
+                            <TextBox.InnerLeftContent>
+                                <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
                         <ComboBox AutomationProperties.Name="{DynamicResource L_Category}" VerticalAlignment="Center" ItemsSource="{Binding Categories}"
                                   SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
                     </controls:ResponsiveGrid>
@@ -117,8 +138,8 @@
                                     <!-- Wide screens: one row per product with a column for each detail. -->
                                     <Grid Classes="wideCell" ColumnDefinitions="2.2*,*,*,110,130,64" ColumnSpacing="12">
                                         <Grid ColumnDefinitions="36,*" ColumnSpacing="12">
-                                            <Border Classes="iconTile" Width="36" Height="36" CornerRadius="8" VerticalAlignment="Center">
-                                                <controls:AppIcon Kind="Box" Width="18" Height="18" />
+                                            <Border Classes="iconTile" VerticalAlignment="Center">
+                                                <controls:AppIcon Kind="Box" />
                                             </Border>
                                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />

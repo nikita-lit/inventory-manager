@@ -32,9 +32,44 @@ public record Product( Guid Id, string Sku, string Name, decimal Price, int Mini
 public record Category( Guid? Id, string Name )
 {
     public string DisplayName => Id is null ? UiLanguage.Text( Name ) : Name;
+
+    // Filled in by the categories page from the product list; the API does not send it.
+    [JsonIgnore]
+    public StockSummary? Stock { get; init; }
 }
 
-public record Supplier( Guid Id, string Name, string? Email, string? Phone );
+public record Supplier( Guid Id, string Name, string? Email, string? Phone )
+{
+    // Filled in by the suppliers page from the product list; the API does not send it.
+    [JsonIgnore]
+    public StockSummary? Stock { get; init; }
+}
+
+// What a list row says about the products of a category or supplier.
+public record StockSummary( int Products, long Units, int BelowMinimum, decimal Value )
+{
+    public bool HasBelowMinimum => BelowMinimum > 0;
+    public string BelowMinimumLabel => UiLanguage.Format( "{0} below minimum", BelowMinimum );
+
+    public string Text
+    {
+        get
+        {
+            var products = UiLanguage.Format( "{0} products", Products );
+            if ( Products == 1 )
+                products = UiLanguage.Text( "1 product" );
+
+            return $"{products} · {UiLanguage.Format( "{0} in stock", Units )}";
+        }
+    }
+
+    public static StockSummary Of( IEnumerable<Product> products )
+    {
+        var list = products.ToList();
+        return new StockSummary( list.Count, list.Sum( x => Math.Max( x.Stock, 0 ) ), list.Count( x => x.IsBelowMinimum ),
+            list.Sum( x => x.Price * Math.Max( x.Stock, 0 ) ) );
+    }
+}
 
 // Version is ignored by the API when creating a product.
 public record ProductRequest( string Sku, string Name, decimal Price, int MinimumStock, Guid CategoryId,
@@ -56,6 +91,19 @@ public record OrderResponse( Guid Id, DateTimeOffset CreatedAt, decimal Total, L
 {
     public int Quantity => Lines.Sum( x => x.Quantity );
     public string Number => Id.ToString( "N" )[..8].ToUpperInvariant();
+
+    // "5 units · Hammer, Gloves +1", so a list row says what was sold.
+    public string ItemsSummary
+    {
+        get
+        {
+            var names = string.Join( ", ", Lines.Take( 2 ).Select( x => x.ProductName ) );
+            if ( Lines.Count > 2 )
+                names += $" +{Lines.Count - 2}";
+
+            return $"{UiLanguage.Format( "{0} units", Quantity )} · {names}";
+        }
+    }
 }
 
 public record OrderLineInfo( Guid ProductId, string ProductName, int Quantity, decimal UnitPrice )
@@ -110,6 +158,22 @@ public record LowStockReportItem( string Sku, string ProductName, long Stock, in
 
 public record User( Guid Id, string Username, string Role )
 {
+    // False for the signed-in admin and the service account, which the API does not let anyone change here.
+    [JsonIgnore]
+    public bool CanBeManaged { get; init; }
+
+    [JsonIgnore]
+    public bool IsCurrentUser { get; init; }
+
+    // What the role may do, so the accounts table explains the roles.
+    [JsonIgnore]
+    public string AccessLabel => Role switch
+    {
+        "Admin" => UiLanguage.Text( "Everything, including accounts and reports" ),
+        "WarehouseWorker" => UiLanguage.Text( "Products, stock movements and orders" ),
+        _ => UiLanguage.Text( "Nightly low stock reports" )
+    };
+
     [JsonIgnore]
     public string RoleLabel => Role switch
     {
@@ -120,6 +184,12 @@ public record User( Guid Id, string Username, string Role )
 }
 
 public record CreateUserRequest( string Username, string Password );
+
+public record ChangeRoleRequest( string Role );
+
+public record ResetPasswordRequest( string Password );
+
+public record ChangePasswordRequest( string CurrentPassword, string NewPassword );
 
 public record StockChanged( Guid ProductId, long Quantity );
 
@@ -147,6 +217,9 @@ public record ProblemResponse( string? Detail, Dictionary<string, string[]>? Err
 [JsonSerializable( typeof( StockChanged ) )]
 [JsonSerializable( typeof( List<User> ) )]
 [JsonSerializable( typeof( CreateUserRequest ) )]
+[JsonSerializable( typeof( ChangeRoleRequest ) )]
+[JsonSerializable( typeof( ResetPasswordRequest ) )]
+[JsonSerializable( typeof( ChangePasswordRequest ) )]
 [JsonSerializable( typeof( SalesReport ) )]
 [JsonSerializable( typeof( List<LowStockReportSummary> ) )]
 [JsonSerializable( typeof( LowStockReport ) )]

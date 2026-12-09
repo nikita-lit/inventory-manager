@@ -3,10 +3,26 @@
              xmlns:vm="using:IM.Client.Features.Accounts"
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Accounts.AccountsView" x:DataType="vm:AccountsViewModel">
+    <UserControl.Styles>
+        <Style Selector=":is(Control).narrowCell">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <ContainerQuery Name="accountTable" Query="max-width:700">
+            <Style Selector=":is(Control).wideCell">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector=":is(Control).narrowCell">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
     <Panel>
         <DockPanel Classes="page">
             <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="310">
-                <TextBlock Classes="title" Text="{DynamicResource L_Accounts}" />
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="title" Text="{DynamicResource L_Accounts}" />
+                    <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Who_can_sign_in_and_what_they_can_do_}" />
+                </StackPanel>
                 <WrapPanel Classes="actions">
                     <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}">
                         <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_worker}" /></StackPanel>
@@ -25,33 +41,52 @@
             <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
                        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_accounts_found}" Description="{DynamicResource L_Try_a_different_search_or_add_a_worker_account_}" Icon="Users" IsVisible="{Binding IsEmpty}" />
-            <DockPanel IsVisible="{Binding HasItems}">
-                <controls:Pager DockPanel.Dock="Bottom" />
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.Name="{DynamicResource L_Accounts}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <controls:ResponsiveGrid Classes="cards" Columns="3" MinimumColumnWidth="220" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
+            <!-- A table like the product list: role and access as columns on wide screens, stacked on narrow ones. -->
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}"
+                    Container.Name="accountTable" Container.Sizing="Width">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Classes="tableHeader wideCell" ColumnDefinitions="1.4*,180,2*,64" ColumnSpacing="12" Margin="20,10">
+                        <TextBlock Text="{DynamicResource L_Username}" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource L_Role}" />
+                        <TextBlock Grid.Column="2" Text="{DynamicResource L_Access}" />
+                    </Grid>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table headed" Classes.clickable="{Binding IsClickable}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             AutomationProperties.Name="{DynamicResource L_Accounts}">
+                        <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Classes="card" Padding="16">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                        <Border Classes="iconTile" Width="38" Height="38" CornerRadius="8" VerticalAlignment="Center">
-                                            <controls:AppIcon Kind="Person" Width="20" Height="20" />
-                                        </Border>
-                                        <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <TextBlock Classes="badge" Text="{Binding RoleLabel}" HorizontalAlignment="Left" TextWrapping="Wrap" />
-                                        </StackPanel>
+                                <Panel>
+                                    <Grid Classes="wideCell" ColumnDefinitions="1.4*,180,2*,64" ColumnSpacing="12">
+                                        <Grid ColumnDefinitions="36,Auto,Auto" ColumnSpacing="12">
+                                            <Border Classes="iconTile" VerticalAlignment="Center"><controls:AppIcon Kind="Person" /></Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Classes="badge" Text="{DynamicResource L_You}" IsVisible="{Binding IsCurrentUser}" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <TextBlock Grid.Column="1" Classes="badge neutral" Text="{Binding RoleLabel}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding AccessLabel}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <Button Grid.Column="3" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Center"
+                                            IsVisible="{Binding CanBeManaged}" CommandParameter="{Binding}"
+                                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).EditCommand}" />
                                     </Grid>
-                                </Border>
+                                    <Grid Classes="narrowCell" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="6" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Username}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <WrapPanel ItemSpacing="6" LineSpacing="4">
+                                                <TextBlock Classes="badge neutral" Text="{Binding RoleLabel}" />
+                                                <TextBlock Classes="badge" Text="{DynamicResource L_You}" IsVisible="{Binding IsCurrentUser}" />
+                                            </WrapPanel>
+                                            <TextBlock Classes="secondary" FontSize="12" Text="{Binding AccessLabel}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Top"
+                                            IsVisible="{Binding CanBeManaged}" CommandParameter="{Binding}"
+                                            Command="{Binding $parent[UserControl].((vm:AccountsViewModel)DataContext).EditCommand}" />
+                                    </Grid>
+                                </Panel>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </DockPanel>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
         </DockPanel>
         <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
     </Panel>

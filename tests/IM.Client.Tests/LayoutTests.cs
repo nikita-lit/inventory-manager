@@ -77,9 +77,8 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
                 {
                     var card = pageView.GetVisualDescendants().OfType<Border>().Single( border => border.Classes.Contains( "card" ) );
                     var title = pageView.GetVisualDescendants().OfType<TextBlock>().Single( text => text.Classes.Contains( "title" ) );
-                    Assert.True( card.Bounds.Width <= 920, name );
-                    var cardCenter = card.TranslatePoint( new Point( card.Bounds.Width / 2, 0 ), pageView )!.Value.X;
-                    Assert.Equal( pageView.Bounds.Width / 2, cardCenter, 0 );
+                    // Editors sit next to the menu like the other pages, at most 920 px wide.
+                    Assert.True( card.Bounds.Width <= 920, $"{name}: the card is {card.Bounds.Width} px wide." );
                     Assert.Equal( title.TranslatePoint( default, window )!.Value.X, card.TranslatePoint( default, window )!.Value.X, 1 );
                 }
                 if ( name == "products" )
@@ -551,36 +550,54 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         ] );
         yield return ("products", catalog);
         yield return ("empty-products", new ProductsViewModel( api, _ => { } ) { IsEmpty = true });
-        yield return ("categories", new CategoriesViewModel( api, _ => { } ) { Items = [new Category( Guid.NewGuid(), "Office essentials" )] });
-        yield return ("suppliers", new SuppliersViewModel( api, _ => { } ) { Items = [new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" )] });
+        yield return ("categories", new CategoriesViewModel( api, _ => { } ) { Items = [new Category( Guid.NewGuid(), "Office essentials" ) { Stock = new StockSummary( 29, 1390, 1, 114312.80m ) },
+            new Category( Guid.NewGuid(), "Packaging" ) { Stock = new StockSummary( 4, 807, 1, 1985.50m ) }] });
+        yield return ("suppliers", new SuppliersViewModel( api, _ => { } ) { Items = [new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" ) { Stock = new StockSummary( 1, 48, 0, 4315.20m ) }] });
         yield return ("accounts", new AccountsViewModel( api, _ => { } )
         {
-            Items = [new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ),
-                new User( Guid.NewGuid(), "mari.tamm", "WarehouseWorker" ), new User( Guid.NewGuid(), "admin", "Admin" )]
+            Items = [new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ) { CanBeManaged = true },
+                new User( Guid.NewGuid(), "mari.tamm", "WarehouseWorker" ), new User( Guid.NewGuid(), "admin", "Admin" ) { IsCurrentUser = true }]
         });
         var movement = new StockMovementInfo( Guid.NewGuid(), Sample.Id, Sample.Sku, Sample.Name, "Incoming", 20,
             DateTimeOffset.Now, "Supplier delivery with a long note to check wrapping", null );
         var sale = movement with { Id = Guid.NewGuid(), Direction = "Outgoing", Quantity = 2, OrderId = Guid.NewGuid() };
         var placed = new OrderResponse( Guid.NewGuid(), DateTimeOffset.Now, 179.80m, [new OrderLineInfo( Sample.Id, Sample.Name, 2, 89.90m )] );
         var low = Sample with { Id = Guid.NewGuid(), Name = "Adjustable desk lamp", Stock = 0, IsBelowMinimum = true };
-        yield return ("overview", new OverviewViewModel( api, _ => { }, () => { } )
+        var short_ = Sample with { Id = Guid.NewGuid(), Name = "Stretch film 500 mm", Stock = 3, MinimumStock = 10, IsBelowMinimum = true };
+        yield return ("overview", new OverviewViewModel( api, _ => { }, _ => { }, _ => { }, () => { }, () => { } )
         {
-            Products = [Sample, low], RecentOrders = [placed], RecentMovements = [movement, sale],
-            Sales = Enumerable.Range( 0, 30 ).Select( i => new SalesBar( DateOnly.FromDateTime( DateTime.Today ).AddDays( i - 29 ), i * 10, i * 4, i ) ).ToList()
+            Products = [Sample, low, short_], RecentOrders = [placed],
+            TopProducts = [new TopProduct( Sample.Id, Sample.Name, 24, 2157.60m, 1 ), new TopProduct( low.Id, "Adjustable desk lamp with a long name", 9, 409.50m, 0.19 )],
+            Sales = Enumerable.Range( 0, 30 ).Select( i => new SalesBar( DateOnly.FromDateTime( DateTime.Today ).AddDays( i - 29 ), i * 10,
+                i * 6.8, i, i % 4, ( 29 - i ) % 7 == 0 ? DateTime.Today.AddDays( i - 29 ).ToString( "dd MMM" ) : "" ) ).ToList()
         });
         var history = new HistoryViewModel( api );
-        history.Movements.Items = [movement, sale];
+        // A manual movement with its undo button, one already undone and an order sale, so every row kind is drawn.
+        var undone = movement with { Id = Guid.NewGuid(), Quantity = 3, IsReversed = true };
+        history.Movements.Items = [movement, undone, sale];
         history.Orders.Items = [placed];
         yield return ("history", history);
         yield return ("order-history", history.Orders);
         yield return ("product-details", new ProductDetailsViewModel( api, Sample, () => { }, _ => { } ) { Movements = [movement, sale] });
         yield return ("product-editor", new ProductEditorViewModel( api, Sample ));
+        yield return ("product-editor-delete", new ProductEditorViewModel( api, Sample ) { IsConfirmingDelete = true });
         yield return ("category-editor", new CategoryEditorViewModel( api, null ));
         yield return ("supplier-editor", new SupplierEditorViewModel( api,
             new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" ) ));
         yield return ("account-editor", new AccountEditorViewModel( api ));
         yield return ("settings", new SettingsViewModel());
-        yield return ("my-account", new MyAccountViewModel( "Alex Morgan", "Administrator", new CommunityToolkit.Mvvm.Input.RelayCommand( () => { } ) ));
+        yield return ("account-editor-existing", new AccountEditorViewModel( api, new User( Guid.NewGuid(), "alex.morgan", "WarehouseWorker" ) ));
+        yield return ("my-account", new MyAccountViewModel( api, "Alex Morgan", "Administrator",
+            new CommunityToolkit.Mvvm.Input.RelayCommand( () => { } ), _ => { } ));
+        yield return ("my-account-password", new MyAccountViewModel( api, "Alex Morgan", "Administrator",
+            new CommunityToolkit.Mvvm.Input.RelayCommand( () => { } ), _ => { } ) { IsChangingPassword = true });
+        yield return ("order-details", new OrderDetailsViewModel( api, new OrderResponse( Guid.NewGuid(), DateTimeOffset.Now, 179.80m,
+            [new OrderLineInfo( Sample.Id, "Комплект для склада с очень длинным названием", 2, 89.90m )] ), () => { }, _ => { } ));
+        yield return ("supplier-details", new SupplierDetailsViewModel( api,
+            new Supplier( Guid.NewGuid(), "Nordic Supply Co.", "orders@nordic-supply.example", "+372 5550 1234" ), () => { }, _ => { }, _ => { } )
+        {
+            Products = [Sample], HasLoaded = true
+        });
         var stock = new StockViewModel( api );
         stock.Products.Add( Sample );
         stock.SelectedProduct = Sample;

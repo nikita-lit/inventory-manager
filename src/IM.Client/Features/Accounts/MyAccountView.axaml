@@ -4,29 +4,64 @@
              xmlns:vm="using:IM.Client.Features.Accounts"
              x:Class="IM.Client.Features.Accounts.MyAccountView" x:DataType="vm:MyAccountViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="page editorPage" Spacing="24">
-            <TextBlock Classes="title" Text="{DynamicResource L_My_account}" />
-            <Border Classes="card">
-                <StackPanel Spacing="20">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Border Classes="iconTile">
-                            <controls:AppIcon Kind="Person" />
-                        </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                            <TextBlock Classes="sectionTitle" Text="{Binding Username}" />
-                            <TextBlock Classes="secondary" Text="{Binding Role}" />
-                        </StackPanel>
-                    </Grid>
-                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
-                        <Button Command="{Binding LogoutCommand}" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource L_Log_out}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <controls:AppIcon Kind="Logout" Width="18" Height="18" />
-                                <TextBlock Text="{DynamicResource L_Log_out}" />
+        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <Grid MaxWidth="1344">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="984" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Classes="page editorPage" Spacing="24">
+                <TextBlock Classes="title" Text="{DynamicResource L_My_account}" />
+                <Border Classes="card">
+                    <StackPanel Spacing="20">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Classes="iconTile large">
+                                <controls:AppIcon Kind="Person" />
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                <TextBlock Classes="sectionTitle" Text="{Binding Username}" />
+                                <TextBlock Classes="secondary" Text="{Binding Role}" />
                             </StackPanel>
-                        </Button>
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                        </Grid>
+                        <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                            <Panel>
+                                <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding !IsChangingPassword}">
+                                    <Button Content="{DynamicResource L_Change_password}" Command="{Binding StartPasswordChangeCommand}"
+                                            IsVisible="{Binding CanChangePassword}" />
+                                    <Button Command="{Binding LogoutCommand}" AutomationProperties.Name="{DynamicResource L_Log_out}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:AppIcon Kind="Logout" Width="18" Height="18" />
+                                            <TextBlock Text="{DynamicResource L_Log_out}" />
+                                        </StackPanel>
+                                    </Button>
+                                </WrapPanel>
+                                <!-- Opens in place of the buttons; at most 400 px wide, because passwords are short. -->
+                                <Grid IsVisible="{Binding IsChangingPassword}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="400" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Spacing="4" IsEnabled="{Binding !ChangePasswordCommand.IsRunning}">
+                                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Change_password}" />
+                                        <Label Content="{DynamicResource L_Current_password}" Target="CurrentBox" />
+                                        <TextBox x:Name="CurrentBox" Text="{Binding CurrentPassword}" PasswordChar="•" TextInputOptions.ContentType="Password" />
+                                        <Label Content="{DynamicResource L_New_password}" Target="NewBox" />
+                                        <TextBox x:Name="NewBox" Text="{Binding NewPassword}" PasswordChar="•" TextInputOptions.ContentType="Password" />
+                                        <TextBlock Classes="secondary" FontSize="12" Margin="0,6,0,0" Text="{DynamicResource L_At_least_8_characters_}" />
+                                        <Label Content="{DynamicResource L_Repeat_the_new_password}" Target="RepeatBox" />
+                                        <TextBox x:Name="RepeatBox" Text="{Binding RepeatPassword}" PasswordChar="•" TextInputOptions.ContentType="Password" />
+                                        <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        <TextBlock Classes="secondary" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
+                                                   Text="{DynamicResource L_After_saving__you_log_in_again_with_the_new_password_}" />
+                                        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,12,0,0">
+                                            <Button Content="{DynamicResource L_Save}" Classes="accent" Command="{Binding ChangePasswordCommand}" />
+                                            <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelPasswordChangeCommand}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Panel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

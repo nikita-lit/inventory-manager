@@ -60,7 +60,7 @@ public partial class MainViewModel : ViewModelBase
     public bool IsHistory => CurrentPage is HistoryViewModel or OrderDetailsViewModel;
     public bool IsProducts => CurrentPage is ProductsViewModel or ProductEditorViewModel or ProductDetailsViewModel;
     public bool IsCategories => CurrentPage is CategoriesViewModel or CategoryEditorViewModel;
-    public bool IsSuppliers => CurrentPage is SuppliersViewModel or SupplierEditorViewModel;
+    public bool IsSuppliers => CurrentPage is SuppliersViewModel or SupplierEditorViewModel or SupplierDetailsViewModel;
     public bool IsStock => CurrentPage is StockViewModel;
     public bool IsOrder => CurrentPage is OrderViewModel;
     public bool IsReports => CurrentPage is ReportsViewModel;
@@ -92,15 +92,34 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowOverview()
     {
-        var page = new OverviewViewModel( _api, OpenProduct, ShowHistory );
+        var page = new OverviewViewModel( _api, OpenProduct, OpenHistory, OpenOrder, ShowLowStock, ShowReports );
         Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
     private void ShowHistory()
     {
-        var page = new HistoryViewModel( _api, OpenOrder );
+        OpenHistory( 0 );
+    }
+
+    // tab is 0 for stock movements and 1 for orders; search pre-fills the history search.
+    private void OpenHistory( int tab )
+    {
+        OpenHistory( tab, "" );
+    }
+
+    private void OpenHistory( int tab, string search )
+    {
+        var page = new HistoryViewModel( _api, OpenOrder ) { SelectedTab = tab, Search = search };
         Open( page, page.Load() );
+    }
+
+    // The products page with only the products below their minimum.
+    private void ShowLowStock()
+    {
+        var page = new ProductsViewModel( _api, ForAdmin<Product>( EditProduct ), OpenProduct );
+        page.ShowStockCommand.Execute( "Low" );
+        Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
@@ -120,7 +139,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowSuppliers()
     {
-        var page = new SuppliersViewModel( _api, ForAdmin<Supplier>( EditSupplier ) );
+        var page = new SuppliersViewModel( _api, ForAdmin<Supplier>( EditSupplier ), OpenSupplier );
         Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
@@ -148,12 +167,12 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowAccounts()
     {
-        var page = new AccountsViewModel( _api, ForAdmin<User>( AddAccount ) );
+        var page = new AccountsViewModel( _api, ForAdmin<User>( EditAccount ) );
         Open( page, page.LoadCommand.ExecuteAsync( null ) );
     }
 
     [RelayCommand]
-    private void ShowMyAccount() => Open( new MyAccountViewModel( UserName, UserRole, LogoutCommand ) );
+    private void ShowMyAccount() => Open( new MyAccountViewModel( _api, UserName, UserRole, LogoutCommand, ShowLogin ) );
 
     [RelayCommand]
     private void ShowSettings() => Open( new SettingsViewModel() );
@@ -182,7 +201,23 @@ public partial class MainViewModel : ViewModelBase
             edit = EditProduct;
 
         ProductDetailsViewModel? details = null;
-        details = new ProductDetailsViewModel( _api, product, () => ReturnFrom( details!, previous ), edit );
+        Action<string>? history = null;
+        if ( _api.IsStaff )
+            history = search => OpenHistory( 0, search );
+
+        details = new ProductDetailsViewModel( _api, product, () => ReturnFrom( details!, previous ), edit, history );
+        Open( details, details.LoadCommand.ExecuteAsync( null ) );
+    }
+
+    private void OpenSupplier( Supplier supplier )
+    {
+        var previous = CurrentPage;
+        Action<Supplier>? edit = null;
+        if ( _api.IsAdmin )
+            edit = EditSupplier;
+
+        SupplierDetailsViewModel? details = null;
+        details = new SupplierDetailsViewModel( _api, supplier, () => ReturnFrom( details!, previous ), edit, OpenProduct );
         Open( details, details.LoadCommand.ExecuteAsync( null ) );
     }
 
@@ -253,10 +288,9 @@ public partial class MainViewModel : ViewModelBase
         OpenEditor( new SupplierEditorViewModel( _api, supplier ) );
     }
 
-    // Existing accounts cannot be changed, so the editor only creates new ones.
-    private void AddAccount( User? user )
+    private void EditAccount( User? user )
     {
-        OpenEditor( new AccountEditorViewModel( _api ) );
+        OpenEditor( new AccountEditorViewModel( _api, user ) );
     }
 
     private void OpenEditor( EditorViewModel editor, params Task[] loading )

@@ -16,9 +16,11 @@ public partial class OrderViewModel : ProductFormViewModel
     public decimal Total => Lines.Sum( x => x.Total );
     public bool HasLines => Lines.Count > 0;
     public bool HasLowStockLines => Lines.Any( x => x.IsBelowMinimumAfter );
+    public bool CanSubmit => HasLines && !IsConfirming;
 
     // Set by the first click on Create order; the order is sent after the second.
     [ObservableProperty]
+    [NotifyPropertyChangedFor( nameof( CanSubmit ) )]
     public partial bool IsConfirming { get; set; }
 
     public OrderViewModel( ApiClient api ) : base( api )
@@ -28,6 +30,7 @@ public partial class OrderViewModel : ProductFormViewModel
             OnPropertyChanged( nameof( Total ) );
             OnPropertyChanged( nameof( HasLines ) );
             OnPropertyChanged( nameof( HasLowStockLines ) );
+            OnPropertyChanged( nameof( CanSubmit ) );
 
             // The question was about the old lines.
             IsConfirming = false;

@@ -4,34 +4,43 @@
              xmlns:vm="using:IM.Client.Features.Settings"
              x:Class="IM.Client.Features.Settings.SettingsView" x:DataType="vm:SettingsViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="page editorPage" Spacing="24">
-            <TextBlock Classes="title" Text="{DynamicResource L_Settings}" />
-            <Border Classes="card">
-                <StackPanel Spacing="8">
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Border Classes="iconTile" Width="36" Height="36" CornerRadius="7">
-                            <controls:AppIcon Kind="Settings" Width="20" Height="20" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Classes="sectionTitle" Text="{DynamicResource L_Appearance}" VerticalAlignment="Center" />
-                    </Grid>
-                    <StackPanel HorizontalAlignment="Left" MaxWidth="320">
-                        <Label Content="{DynamicResource L_Theme}" Target="ThemeBox" />
-                        <ComboBox x:Name="ThemeBox" AutomationProperties.Name="{DynamicResource L_Theme}" MinWidth="160"
-                                  ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ThemeChoice">
-                                    <TextBlock Text="{Binding Label}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Label Content="{DynamicResource L_Language}" Target="LanguageBox" />
-                        <ComboBox x:Name="LanguageBox" AutomationProperties.Name="{DynamicResource L_Language}"
-                                  ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
-                    </StackPanel>
-                    <TextBlock Classes="secondary" Text="{DynamicResource L_This_preference_is_saved_on_this_device_}" />
-                    <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <Grid MaxWidth="1344">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="984" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Classes="page editorPage" Spacing="24">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="title" Text="{DynamicResource L_Settings}" />
+                    <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Appearance_and_language_on_this_device_}" />
                 </StackPanel>
-            </Border>
-        </StackPanel>
+                <Border Classes="card">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Classes="iconTile">
+                                <controls:AppIcon Kind="Settings" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Classes="sectionTitle" Text="{DynamicResource L_Appearance}" VerticalAlignment="Center" />
+                        </Grid>
+                        <StackPanel HorizontalAlignment="Left" MaxWidth="320">
+                            <Label Content="{DynamicResource L_Theme}" Target="ThemeBox" />
+                            <ComboBox x:Name="ThemeBox" AutomationProperties.Name="{DynamicResource L_Theme}" MinWidth="160"
+                                      ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ThemeChoice">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Label Content="{DynamicResource L_Language}" Target="LanguageBox" />
+                            <ComboBox x:Name="LanguageBox" AutomationProperties.Name="{DynamicResource L_Language}"
+                                      ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
+                        </StackPanel>
+                        <TextBlock Classes="secondary" Text="{DynamicResource L_This_preference_is_saved_on_this_device_}" />
+                        <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

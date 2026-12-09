@@ -6,13 +6,16 @@
              x:Class="IM.Client.Features.Orders.OrderView" x:DataType="vm:OrderViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="page" Spacing="24" IsEnabled="{Binding !ConfirmSubmitCommand.IsRunning}">
-            <TextBlock Classes="title" Text="{DynamicResource L_New_order}" />
+            <StackPanel Spacing="4">
+                <TextBlock Classes="title" Text="{DynamicResource L_New_order}" />
+                <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Stock_is_removed_when_the_order_is_created_}" />
+            </StackPanel>
             <controls:ResponsiveGrid x:Name="OrderPanels" Classes="cards" MinimumColumnWidth="330">
                 <Border Classes="card">
                     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
                         <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Add_products}" />
                         <controls:ProductPicker Grid.Row="1" VerticalAlignment="Top" />
-                        <Button Grid.Row="2" Command="{Binding AddLineCommand}" HorizontalAlignment="Stretch">
+                        <Button Grid.Row="2" Command="{Binding AddLineCommand}" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_to_order}" /></StackPanel>
                         </Button>
                     </Grid>
@@ -57,8 +60,9 @@
                                 <TextBlock Text="{DynamicResource L_Order_total}" VerticalAlignment="Center" FontWeight="Medium" />
                                 <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" Classes="metric rowDetails" />
                             </controls:ResponsiveGrid>
-                            <Button Content="{DynamicResource L_Create_order}" Classes="accent" IsEnabled="{Binding HasLines}" Command="{Binding SubmitCommand}"
-                                    HorizontalAlignment="Stretch" IsVisible="{Binding !IsConfirming}" />
+                            <!-- Shown once there is something to order; a disabled full-width button looked broken. -->
+                            <Button Content="{DynamicResource L_Create_order}" Classes="accent" Command="{Binding SubmitCommand}"
+                                    HorizontalAlignment="Left" IsVisible="{Binding CanSubmit}" />
                             <StackPanel Spacing="12" IsVisible="{Binding IsConfirming}">
                                 <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
                                            Text="{Binding Total, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Create_this_order_for__0_N2____}" />

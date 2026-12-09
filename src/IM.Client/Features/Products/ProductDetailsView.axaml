@@ -24,29 +24,45 @@
             <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <controls:ResponsiveGrid Classes="cards metrics" Columns="4" MinimumColumnWidth="130">
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="secondary" Text="{DynamicResource L_In_stock}" FontSize="12" />
-                        <TextBlock Classes="metric" Text="{Binding Product.Stock}"
-                                   Classes.warning="{Binding Product.IsLowStock}" Classes.critical="{Binding Product.IsOutOfStock}" />
-                        <TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" IsVisible="{Binding Product.IsLowStock}" />
-                        <TextBlock Classes="secondary" Text="{DynamicResource L_Out_of_stock}" FontSize="12" IsVisible="{Binding Product.IsOutOfStock}" />
-                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_In_stock}" FontSize="12" />
+                            <TextBlock Classes="metric" Text="{Binding Product.Stock}"
+                                       Classes.warning="{Binding Product.IsLowStock}" Classes.critical="{Binding Product.IsOutOfStock}" />
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" IsVisible="{Binding Product.IsLowStock}" />
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_Out_of_stock}" FontSize="12" IsVisible="{Binding Product.IsOutOfStock}" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
                 </Border>
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Minimum_stock}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Product.MinimumStock}" /></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Minimum_stock}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Product.MinimumStock}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon neutral" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
                 </Border>
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Unit_price____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Product.Price, StringFormat={}{0:N2}}" /></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Unit_price____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Product.Price, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
                 </Border>
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding StockValue, StringFormat={}{0:N2}}" /></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding StockValue, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
                 </Border>
             </controls:ResponsiveGrid>
             <controls:ResponsiveGrid Classes="cards" MinimumColumnWidth="340">
                 <Border Classes="card" Padding="0" VerticalAlignment="Top">
                     <StackPanel>
                         <StackPanel Spacing="4" Margin="20,16,20,12">
-                            <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Stock_history}" />
+                            <Grid Classes="cardHeader" ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Stock_history}" />
+                                <Button Grid.Column="1" Classes="link" Content="{DynamicResource L_View_all}" Command="{Binding ShowHistoryCommand}"
+                                        IsVisible="{Binding CanShowHistory}" />
+                            </Grid>
                             <TextBlock Classes="secondary" FontSize="12" IsVisible="{Binding HasHistory}"
                                        Text="{Binding SoldRecently, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0_N0__units_sold_in_this_history}" />
                         </StackPanel>

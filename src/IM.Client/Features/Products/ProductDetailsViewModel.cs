@@ -11,7 +11,9 @@ using IM.Client.ViewModels;
 namespace IM.Client.Features.Products;
 
 // One product with its stock, history and quick actions, like the product page of Shopify or inFlow.
-public partial class ProductDetailsViewModel( ApiClient api, Product product, Action back, Action<Product>? edit )
+// showHistory opens the history searched for a SKU; the service account has no history page.
+public partial class ProductDetailsViewModel( ApiClient api, Product product, Action back, Action<Product>? edit,
+    Action<string>? showHistory = null )
     : ViewModelBase, IListViewModel, IStockPage
 {
     [ObservableProperty]
@@ -40,6 +42,7 @@ public partial class ProductDetailsViewModel( ApiClient api, Product product, Ac
     public partial string? Error { get; set; }
 
     public bool CanEdit => edit is not null;
+    public bool CanShowHistory => showHistory is not null;
     public bool CanMoveStock => api.IsStaff;
     public decimal StockValue => Product.Price * Math.Max( Product.Stock, 0 );
     public long SoldRecently => Movements.Where( x => x.OrderId is not null ).Sum( x => (long)x.Quantity );
@@ -70,6 +73,12 @@ public partial class ProductDetailsViewModel( ApiClient api, Product product, Ac
     private void Back()
     {
         back();
+    }
+
+    [RelayCommand]
+    private void ShowHistory()
+    {
+        showHistory?.Invoke( Product.Sku );
     }
 
     [RelayCommand]

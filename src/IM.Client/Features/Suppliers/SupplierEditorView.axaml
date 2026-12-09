@@ -4,46 +4,52 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Suppliers.SupplierEditorView" x:DataType="vm:SupplierEditorViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="page editorPage" Spacing="24">
-            <TextBlock Classes="title" Text="{Binding Title}" />
-            <Border Classes="card" Padding="0">
-                <StackPanel>
-                    <StackPanel.IsEnabled>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="!SaveCommand.IsRunning" />
-                            <Binding Path="!DeleteCommand.IsRunning" />
-                        </MultiBinding>
-                    </StackPanel.IsEnabled>
-                    <Border Padding="20,16" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                            <Border Classes="iconTile" Width="36" Height="36" CornerRadius="7">
-                                <controls:AppIcon Kind="Truck" Width="20" Height="20" />
-                            </Border>
-                            <TextBlock Grid.Column="1" Classes="sectionTitle" Text="{DynamicResource L_Contact_information}" VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-                    <StackPanel Margin="20,4,20,20">
-                        <StackPanel>
-                            <Label Content="{DynamicResource L_Supplier_name}" Target="NameBox" />
-                            <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <Grid MaxWidth="1344">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="984" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Classes="page editorPage" Spacing="24">
+                <TextBlock Classes="title" Text="{Binding Title}" />
+                <Border Classes="card" Padding="0">
+                    <StackPanel>
+                        <StackPanel.IsEnabled>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!SaveCommand.IsRunning" />
+                                <Binding Path="!DeleteCommand.IsRunning" />
+                            </MultiBinding>
+                        </StackPanel.IsEnabled>
+                        <Border Padding="20,16" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Classes="iconTile">
+                                    <controls:AppIcon Kind="Truck" />
+                                </Border>
+                                <TextBlock Grid.Column="1" Classes="sectionTitle" Text="{DynamicResource L_Contact_information}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Margin="20,4,20,20">
+                            <StackPanel>
+                                <Label Content="{DynamicResource L_Supplier_name}" Target="NameBox" />
+                                <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+                            </StackPanel>
+                            <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16">
+                                <StackPanel>
+                                    <Label Content="{DynamicResource L_Email__optional_}" Target="EmailBox" />
+                                    <TextBox x:Name="EmailBox" PlaceholderText="name@company.com" MaxLength="254" Text="{Binding Email}" TextInputOptions.ContentType="Email" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <Label Content="{DynamicResource L_Phone__optional_}" Target="PhoneBox" />
+                                    <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
+                                </StackPanel>
+                            </controls:ResponsiveGrid>
                         </StackPanel>
-                        <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16">
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Email__optional_}" Target="EmailBox" />
-                                <TextBox x:Name="EmailBox" PlaceholderText="name@company.com" MaxLength="254" Text="{Binding Email}" TextInputOptions.ContentType="Email" />
-                            </StackPanel>
-                            <StackPanel>
-                                <Label Content="{DynamicResource L_Phone__optional_}" Target="PhoneBox" />
-                                <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
-                            </StackPanel>
-                        </controls:ResponsiveGrid>
+                        <Border Background="{DynamicResource InsetBackground}" BorderBrush="{DynamicResource CardBorder}"
+                                BorderThickness="0,1,0,0" Padding="20,12" CornerRadius="0,0,11,11">
+                            <controls:EditorActions />
+                        </Border>
                     </StackPanel>
-                    <Border Background="{DynamicResource InsetBackground}" BorderBrush="{DynamicResource CardBorder}"
-                            BorderThickness="0,1,0,0" Padding="20,12" CornerRadius="0,0,11,11">
-                        <controls:EditorActions />
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

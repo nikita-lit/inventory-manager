@@ -5,6 +5,7 @@ using IM.Core.Entities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace IM.Api.Auth;
@@ -27,7 +28,11 @@ public static class AuthSetup
         services.AddAuthentication( JwtBearerDefaults.AuthenticationScheme ).AddJwtBearer( options =>
         {
             options.MapInboundClaims = false;
-            options.Events = new JwtBearerEvents { OnMessageReceived = ReadSocketToken };
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = ReadSocketToken,
+                OnTokenValidated = RejectOutdatedToken
+            };
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidIssuer = AuthService.Issuer,
@@ -60,6 +65,22 @@ public static class AuthSetup
             context.Token = context.Request.Query["access_token"];
 
         return Task.CompletedTask;
+    }
+
+    // A deleted account, or one whose role or password changed, must not keep working until its token expires.
+    private static async Task RejectOutdatedToken( TokenValidatedContext context )
+    {
+        var id = context.Principal?.FindFirst( JwtRegisteredClaimNames.Sub )?.Value;
+        var version = context.Principal?.FindFirst( AuthService.VersionClaim )?.Value;
+        if ( !Guid.TryParse( id, out var userId ) || !int.TryParse( version, out var number ) )
+        {
+            context.Fail( "The token is outdated." );
+            return;
+        }
+
+        var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
+        if ( !await auth.IsTokenCurrentAsync( userId, number, context.HttpContext.RequestAborted ) )
+            context.Fail( "The account has changed. Log in again." );
     }
 
     // shortcut: counts per IP in memory, configure forwarded headers when the API runs behind a proxy.

@@ -4,26 +4,32 @@
              xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Features.Categories.CategoryEditorView" x:DataType="vm:CategoryEditorViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="page editorPage" Spacing="24">
-            <TextBlock Classes="title" Text="{Binding Title}" />
-            <Border Classes="card">
-                <StackPanel>
-                    <StackPanel.IsEnabled>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="!SaveCommand.IsRunning" />
-                            <Binding Path="!DeleteCommand.IsRunning" />
-                        </MultiBinding>
-                    </StackPanel.IsEnabled>
+        <!-- In the centred page column like the other pages, then at most 920 px from its left edge. -->
+        <Grid MaxWidth="1344">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="984" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Classes="page editorPage" Spacing="24">
+                <TextBlock Classes="title" Text="{Binding Title}" />
+                <Border Classes="card">
                     <StackPanel>
-                        <Label Content="{DynamicResource L_Category_name}" Target="NameBox" />
-                        <TextBox x:Name="NameBox" PlaceholderText="{DynamicResource L_e_g__Office_supplies}" MaxLength="100" Text="{Binding Name}" />
-                    </StackPanel>
+                        <StackPanel.IsEnabled>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!SaveCommand.IsRunning" />
+                                <Binding Path="!DeleteCommand.IsRunning" />
+                            </MultiBinding>
+                        </StackPanel.IsEnabled>
+                        <StackPanel>
+                            <Label Content="{DynamicResource L_Category_name}" Target="NameBox" />
+                            <TextBox x:Name="NameBox" PlaceholderText="{DynamicResource L_e_g__Office_supplies}" MaxLength="100" Text="{Binding Name}" />
+                        </StackPanel>
 
-                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,20,0,0">
-                        <controls:EditorActions />
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
+                        <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,24,0,0" Padding="0,20,0,0">
+                            <controls:EditorActions />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>

@@ -3,7 +3,10 @@
              xmlns:vm="using:IM.Client.Features.Reports"
              x:Class="IM.Client.Features.Reports.ReportsView" x:DataType="vm:ReportsViewModel">
     <DockPanel Classes="page">
-        <TextBlock DockPanel.Dock="Top" Classes="title" Text="{DynamicResource L_Reports}" Margin="0,0,0,16" />
+        <StackPanel Spacing="4" DockPanel.Dock="Top" Margin="0,0,0,16">
+            <TextBlock Classes="title" Text="{DynamicResource L_Reports}" />
+            <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Sales_by_period_and_nightly_low_stock_snapshots_}" />
+        </StackPanel>
         <TabControl Classes="workspaceTabs">
             <TabItem Header="{DynamicResource L_Sales_overview}" Content="{Binding Sales}" />
             <TabItem Header="{DynamicResource L_Low_stock}" Content="{Binding LowStock}" />

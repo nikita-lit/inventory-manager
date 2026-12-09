@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using IM.Client.Api;
 using IM.Client.ViewModels;
@@ -10,8 +11,13 @@ public class CategoriesViewModel( ApiClient api, Action<Category?>? edit ) : Sea
 {
     protected override bool Matches( Category item, string term ) => Contains( item.Name, term );
 
-    protected override Task<List<Category>> FetchAsync()
+    // shortcut: counts from the whole product list; add counts to the API when the catalog grows large.
+    protected override async Task<List<Category>> FetchAsync()
     {
-        return api.GetCategoriesAsync();
+        var categories = api.GetCategoriesAsync();
+        var products = await api.GetProductsAsync();
+        return ( await categories )
+            .Select( x => x with { Stock = StockSummary.Of( products.Where( p => p.CategoryId == x.Id ) ) } )
+            .ToList();
     }
 }

@@ -15,7 +15,10 @@ public partial class HistoryViewModel( ApiClient api, Action<OrderResponse>? ope
 
     // Kept in the view model, so coming back from an order shows the same tab.
     [ObservableProperty]
+    [NotifyPropertyChangedFor( nameof( IsMovementsTab ) )]
     public partial int SelectedTab { get; set; }
+
+    public bool IsMovementsTab => SelectedTab == 0;
 
     [ObservableProperty]
     public partial string Search { get; set; } = "";

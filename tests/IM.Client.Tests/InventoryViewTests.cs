@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using IM.Client.Api;
 using IM.Client.Features.Accounts;
 using IM.Client.Features.Categories;
@@ -198,6 +199,34 @@ public class InventoryViewTests
 
         model.Quantity = 2;
         Assert.False( model.IsConfirmingLowStock );
+    }
+
+    [Fact]
+    public async Task Account_editor_keeps_the_password_when_empty_and_checks_a_new_one()
+    {
+        var admin = new User( Guid.NewGuid(), "mari", "Admin" );
+        var editor = new AccountEditorViewModel( new ApiClient(), admin ) { Password = "short" };
+
+        Assert.Equal( 1, editor.RoleIndex );
+        await editor.SaveCommand.ExecuteAsync( null );
+        Assert.Equal( "The password must be at least 8 characters long.", editor.Error );
+
+        var newAccount = new AccountEditorViewModel( new ApiClient() ) { Password = "long-password" };
+        await newAccount.SaveCommand.ExecuteAsync( null );
+        Assert.Equal( "Enter a username.", newAccount.Error );
+    }
+
+    [Fact]
+    public async Task Own_password_change_needs_matching_new_passwords()
+    {
+        var account = new MyAccountViewModel( new ApiClient(), "mari", "Warehouse worker", new RelayCommand( () => { } ), _ => { } )
+        {
+            CurrentPassword = "old-password", NewPassword = "new-password", RepeatPassword = "new-passw0rd"
+        };
+
+        await account.ChangePasswordCommand.ExecuteAsync( null );
+
+        Assert.Equal( "The new passwords do not match.", account.Error );
     }
 
     [Fact]

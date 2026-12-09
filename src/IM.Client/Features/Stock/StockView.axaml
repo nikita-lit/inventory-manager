@@ -6,7 +6,10 @@
              x:Class="IM.Client.Features.Stock.StockView" x:DataType="vm:StockViewModel">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Classes="page" Spacing="24">
-            <TextBlock Classes="title" Text="{DynamicResource L_Stock_movement}" />
+            <StackPanel Spacing="4">
+                <TextBlock Classes="title" Text="{DynamicResource L_Stock_movement}" />
+                <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Record_deliveries__removals_and_corrections_}" />
+            </StackPanel>
             <controls:ResponsiveGrid Classes="cards" MinimumColumnWidth="300">
                 <Border Classes="card">
                     <StackPanel Spacing="4" IsEnabled="{Binding !SaveCommand.IsRunning}">
@@ -38,12 +41,13 @@
                     </StackPanel>
                 </Border>
                 <Border Classes="card">
-                    <StackPanel Spacing="16">
+                    <!-- As tall as the form beside it; the hint sits in the middle until a product is chosen. -->
+                    <Grid RowDefinitions="Auto,*" RowSpacing="16">
                         <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Stock_preview}" />
-                        <controls:EmptyState Title="{DynamicResource L_Choose_a_product}" Icon="Stock"
+                        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Title="{DynamicResource L_Choose_a_product}" Icon="Stock"
                                              Description="{DynamicResource L_Its_stock_before_and_after_this_movement_appears_here_}"
                                              IsVisible="{Binding !HasPreview}" />
-                        <StackPanel Spacing="16" IsVisible="{Binding HasPreview}">
+                        <StackPanel Grid.Row="1" Spacing="16" IsVisible="{Binding HasPreview}">
                             <StackPanel Spacing="4">
                                 <TextBlock Text="{Binding SelectedProduct.Name, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock Classes="secondary" FontSize="12" Text="{Binding SelectedProduct.Sku, FallbackValue=''}" />
@@ -63,7 +67,7 @@
                             <TextBlock Classes="badge warning" IsVisible="{Binding IsBelowMinimumAfter}" TextWrapping="Wrap"
                                        Text="{DynamicResource L_The_product_will_be_below_its_minimum_}" />
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </Border>
             </controls:ResponsiveGrid>
         </StackPanel>

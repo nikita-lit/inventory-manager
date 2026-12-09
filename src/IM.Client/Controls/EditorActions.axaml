@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.ViewModels"
+             xmlns:controls="using:IM.Client.Controls"
              x:Class="IM.Client.Controls.EditorActions" x:DataType="vm:EditorViewModel">
     <StackPanel Spacing="12">
         <TextBlock Classes="error" Text="{Binding Error}"
                    IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !IsConfirmingDelete}">
             <WrapPanel ItemSpacing="8" LineSpacing="8">
                 <Button Content="{DynamicResource L_Save}" Classes="accent" Command="{Binding SaveCommand}" />
                 <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelCommand}" />
@@ -13,14 +14,14 @@
             <Button Grid.Column="1" Content="{DynamicResource L_Delete}" Classes="quiet danger" VerticalAlignment="Top"
                     IsVisible="{Binding !IsNew}" Command="{Binding AskDeleteCommand}" />
         </Grid>
-        <Border Background="{DynamicResource ErrorSoft}" CornerRadius="8" Padding="16" IsVisible="{Binding IsConfirmingDelete}">
-            <StackPanel Spacing="12">
-                <TextBlock Text="{Binding DeleteQuestion}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" />
-                <WrapPanel ItemSpacing="8" LineSpacing="8">
-                    <Button Content="{DynamicResource L_Delete_permanently}" Classes="danger" Command="{Binding DeleteCommand}" />
-                    <Button Content="{DynamicResource L_Keep_item}" Command="{Binding KeepItemCommand}" />
-                </WrapPanel>
-            </StackPanel>
-        </Border>
+        <!-- Takes the place of the buttons above, so the question appears where Delete was clicked. -->
+        <controls:ResponsiveGrid MinimumColumnWidth="240" ColumnSpacing="12" RowSpacing="8" IsVisible="{Binding IsConfirmingDelete}">
+            <TextBlock Text="{Binding DeleteQuestion}" Foreground="{DynamicResource ErrorBrush}" FontWeight="Medium"
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="{DynamicResource L_Delete_permanently}" Classes="danger solid" Command="{Binding DeleteCommand}" />
+                <Button Content="{DynamicResource L_Cancel}" Command="{Binding KeepItemCommand}" />
+            </WrapPanel>
+        </controls:ResponsiveGrid>
     </StackPanel>
 </UserControl>

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using IM.Api.Errors;
 using IM.Core.Entities;
 using IM.Data;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +15,7 @@ public class AuthService( InventoryDbContext db, IPasswordHasher<User> hasher, I
 {
     public const string Issuer = "inventory-manager";
     public const string RoleClaim = "role";
+    public const string VersionClaim = "ver";
 
     private static readonly TimeSpan TokenLifetime = TimeSpan.FromHours( 8 );
 
@@ -43,7 +45,8 @@ public class AuthService( InventoryDbContext db, IPasswordHasher<User> hasher, I
             [
                 new Claim( JwtRegisteredClaimNames.Sub, user.Id.ToString() ),
                 new Claim( JwtRegisteredClaimNames.Name, user.Username ),
-                new Claim( RoleClaim, user.Role.ToString() )
+                new Claim( RoleClaim, user.Role.ToString() ),
+                new Claim( VersionClaim, user.TokenVersion.ToString() )
             ] )
         } );
         return new LoginResponse( token, expiresAt, user.Role.ToString() );
@@ -73,6 +76,76 @@ public class AuthService( InventoryDbContext db, IPasswordHasher<User> hasher, I
         }
 
         return new UserResponse( user.Id, user.Username, user.Role.ToString() );
+    }
+
+    // A token stays valid only while its account exists with the same role and password.
+    public Task<bool> IsTokenCurrentAsync( Guid userId, int version, CancellationToken cancellationToken )
+    {
+        return db.Users.AnyAsync( x => x.Id == userId && x.TokenVersion == version, cancellationToken );
+    }
+
+    public async Task ChangeRoleAsync( Guid id, UserRole role, Guid currentUserId,
+        CancellationToken cancellationToken )
+    {
+        if ( role != UserRole.Admin && role != UserRole.WarehouseWorker )
+            throw ApiException.BadRequest( "The role must be Admin or WarehouseWorker." );
+
+        var user = await GetManagedAsync( id, currentUserId, cancellationToken );
+        if ( user.Role == role )
+            return;
+
+        user.Role = role;
+        user.TokenVersion++;
+        await db.SaveChangesAsync( cancellationToken );
+    }
+
+    public async Task ResetPasswordAsync( Guid id, string password, Guid currentUserId,
+        CancellationToken cancellationToken )
+    {
+        var user = await GetManagedAsync( id, currentUserId, cancellationToken );
+        user.PasswordHash = hasher.HashPassword( user, password );
+        user.TokenVersion++;
+        await db.SaveChangesAsync( cancellationToken );
+    }
+
+    public async Task DeleteAsync( Guid id, Guid currentUserId, CancellationToken cancellationToken )
+    {
+        var user = await GetManagedAsync( id, currentUserId, cancellationToken );
+        db.Users.Remove( user );
+        await db.SaveChangesAsync( cancellationToken );
+    }
+
+    // Returns false when the current password is wrong.
+    public async Task<bool> ChangeOwnPasswordAsync( Guid currentUserId, ChangePasswordRequest request,
+        CancellationToken cancellationToken )
+    {
+        var user = await db.Users.SingleOrDefaultAsync( x => x.Id == currentUserId, cancellationToken );
+        if ( user is null )
+            throw ApiException.NotFound( "Account not found." );
+
+        var verification = hasher.VerifyHashedPassword( user, user.PasswordHash, request.CurrentPassword );
+        if ( verification == PasswordVerificationResult.Failed )
+            return false;
+
+        user.PasswordHash = hasher.HashPassword( user, request.NewPassword );
+        user.TokenVersion++;
+        await db.SaveChangesAsync( cancellationToken );
+        return true;
+    }
+
+    // An admin cannot lock themselves out, and the service account belongs to the server configuration.
+    private async Task<User> GetManagedAsync( Guid id, Guid currentUserId, CancellationToken cancellationToken )
+    {
+        if ( id == currentUserId )
+            throw ApiException.Conflict( "You cannot change your own account here." );
+
+        var user = await db.Users.SingleOrDefaultAsync( x => x.Id == id, cancellationToken );
+        if ( user is null )
+            throw ApiException.NotFound( "Account not found." );
+        if ( user.Role == UserRole.Service )
+            throw ApiException.Conflict( "The service account is managed by the server configuration." );
+
+        return user;
     }
 
     // Creates the admin and service accounts from SeedUsers; existing accounts are left untouched.

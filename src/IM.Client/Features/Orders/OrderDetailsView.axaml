@@ -16,13 +16,22 @@
             <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <controls:ResponsiveGrid Classes="cards metrics" Columns="3" MinimumColumnWidth="130">
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Total____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Order.Total, StringFormat={}{0:N2}}" /></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Total____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Order.Total, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
                 </Border>
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Order.Quantity, StringFormat={}{0:N0}}" /></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Order.Quantity, StringFormat={}{0:N0}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
                 </Border>
                 <Border Classes="card summaryCard">
-                    <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding ProductCount}" /></StackPanel>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding ProductCount}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Box" /></Border>
+                    </Grid>
                 </Border>
             </controls:ResponsiveGrid>
             <Border Classes="card listFrame" VerticalAlignment="Top">

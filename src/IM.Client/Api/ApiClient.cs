@@ -127,6 +127,30 @@ public class ApiClient
         return SaveAsync( "api/users", null, JsonContent.Create( user, ApiJsonContext.Default.CreateUserRequest ) );
     }
 
+    public Task ChangeUserRoleAsync( Guid id, string role )
+    {
+        return PutAsync( $"api/users/{id}/role", JsonContent.Create( new ChangeRoleRequest( role ),
+            ApiJsonContext.Default.ChangeRoleRequest ) );
+    }
+
+    public Task ResetPasswordAsync( Guid id, string password )
+    {
+        return PutAsync( $"api/users/{id}/password", JsonContent.Create( new ResetPasswordRequest( password ),
+            ApiJsonContext.Default.ResetPasswordRequest ) );
+    }
+
+    public Task DeleteUserAsync( Guid id )
+    {
+        return DeleteAsync( $"api/users/{id}" );
+    }
+
+    // The API ends every session of the account afterwards, this one included.
+    public Task ChangeOwnPasswordAsync( string currentPassword, string newPassword )
+    {
+        return PutAsync( "api/users/me/password", JsonContent.Create(
+            new ChangePasswordRequest( currentPassword, newPassword ), ApiJsonContext.Default.ChangePasswordRequest ) );
+    }
+
     public Task<SalesReport> GetSalesReportAsync( DateOnly from, DateOnly to, Guid? categoryId )
     {
         var path = $"api/reports/sales?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&category={categoryId}";
@@ -232,6 +256,11 @@ public class ApiClient
         }
 
         using var response = await SendAuthorizedAsync( method, path, content, MaybeSaved );
+    }
+
+    private async Task PutAsync( string path, HttpContent content )
+    {
+        using var response = await SendAuthorizedAsync( HttpMethod.Put, path, content, MaybeSaved );
     }
 
     private async Task DeleteAsync( string path )

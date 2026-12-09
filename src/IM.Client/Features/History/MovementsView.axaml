@@ -5,14 +5,6 @@
              x:Class="IM.Client.Features.History.MovementsView" x:DataType="vm:MovementsViewModel">
     <Panel>
         <DockPanel Margin="0,16,0,0">
-            <WrapPanel DockPanel.Dock="Top" ItemSpacing="6" LineSpacing="6" Margin="0,0,0,12">
-                <Button Classes="chip" Classes.active="{Binding IsAllShown}" Content="{DynamicResource L_All}"
-                        Command="{Binding ShowDirectionCommand}" CommandParameter="All" />
-                <Button Classes="chip" Classes.active="{Binding IsIncomingShown}" Content="{DynamicResource L_Incoming}"
-                        Command="{Binding ShowDirectionCommand}" CommandParameter="Incoming" />
-                <Button Classes="chip" Classes.active="{Binding IsOutgoingShown}" Content="{DynamicResource L_Outgoing}"
-                        Command="{Binding ShowDirectionCommand}" CommandParameter="Outgoing" />
-            </WrapPanel>
             <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,12" IsVisible="{Binding HasPendingReversal}">
                 <controls:ResponsiveGrid MinimumColumnWidth="260" ColumnSpacing="12" RowSpacing="12">
                     <StackPanel Spacing="4">
@@ -47,7 +39,7 @@
                                     <StackPanel Spacing="4">
                                         <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                         <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" />
-                                        <TextBlock Classes="badge" Text="{DynamicResource L_Undone}" IsVisible="{Binding IsReversed}" HorizontalAlignment="Left" />
+                                        <TextBlock Classes="badge neutral" Text="{DynamicResource L_Undone}" IsVisible="{Binding IsReversed}" HorizontalAlignment="Left" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="2" Classes="change" Classes.incoming="{Binding IsIncoming}"
                                                Text="{Binding Change}" VerticalAlignment="Center" />

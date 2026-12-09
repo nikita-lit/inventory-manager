@@ -135,6 +135,11 @@
         <Setter Property="Background" Value="{DynamicResource ErrorSoft}" />
         <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
     </Style>
+    <!-- A plain note, neither good nor bad news. -->
+    <Style Selector="TextBlock.badge.neutral">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
 
     <Style Selector="Button.chip">
         <Setter Property="MinHeight" Value="32" />
@@ -177,6 +182,25 @@
         <Setter Property="FontSize" Value="40" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.salesFigure">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Sales against the previous period: up in the accent colour, down in the error colour. -->
+    <Style Selector="TextBlock.trend">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <Style Selector="TextBlock.trend.up">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <!-- Scale and date labels of the chart. -->
+    <Style Selector="TextBlock.axis">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
     <Style Selector="ListBox.salesChart">
         <Setter Property="Background" Value="Transparent" />
@@ -240,6 +264,58 @@
     </Style>
     <Style Selector="Button.row">
         <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Lists inside a card: a line between rows, like a table. -->
+    <Style Selector="ItemsControl.divided ContentPresenter:nth-child(n+2) > Button.row">
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <!-- A card title with an action on the right, such as View all. -->
+    <!-- The height of a link button, so titles line up whether a card has a link or not. -->
+    <Style Selector="Grid.cardHeader">
+        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="MinHeight" Value="36" />
+    </Style>
+    <Style Selector="Grid.cardHeader TextBlock.sectionTitle">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter, Button.link:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <!-- A figure card: label, value and an optional note, with its icon on the right. -->
+    <Style Selector="TextBlock.metricNote">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <!-- A best seller's revenue compared to the best one. -->
+    <Style Selector="ProgressBar.share">
+        <Setter Property="Height" Value="4" />
+        <Setter Property="MinHeight" Value="4" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <!-- Stock against minimum: below it in the warning colour, none left in the error colour. -->
+    <Style Selector="TextBlock.stockCount">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.stockCount.critical">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
     </Style>
     <!-- The card edge already closes the list. -->
     <Style Selector="ContentPresenter:nth-last-child(1) > Button.row">
@@ -305,23 +381,60 @@
         <Setter Property="ColumnSpacing" Value="16" />
         <Setter Property="RowSpacing" Value="16" />
     </Style>
+    <!-- One size for every list row and section header; .large only for the brand and the profile. -->
     <Style Selector="Border.iconTile">
         <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+    </Style>
+    <Style Selector="Border.iconTile controls|AppIcon">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Tile colours for figures that are a warning, a problem or plain information. -->
+    <Style Selector="Border.iconTile.warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSoft}" />
+    </Style>
+    <Style Selector="Border.iconTile.warning controls|AppIcon">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="Border.iconTile.critical">
+        <Setter Property="Background" Value="{DynamicResource ErrorSoft}" />
+    </Style>
+    <Style Selector="Border.iconTile.critical controls|AppIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <Style Selector="Border.iconTile.neutral">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="Border.iconTile.neutral controls|AppIcon">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- After the general tile styles, because the later style wins. -->
+    <Style Selector="Border.iconTile.large">
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="44" />
     </Style>
-    <Style Selector="Border.iconTile controls|AppIcon">
-        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    <Style Selector="Border.iconTile.large controls|AppIcon">
         <Setter Property="Width" Value="22" />
         <Setter Property="Height" Value="22" />
-        <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Pages are at most 1280 px and centred; MainView fills the sides of wider windows with a dotted backdrop. -->
+    <Style Selector="TextBlock.pageSubtitle">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="DockPanel.page, StackPanel.page">
-        <Setter Property="Margin" Value="28,24" />
-        <Setter Property="MaxWidth" Value="1240" />
+        <Setter Property="Margin" Value="32,24" />
+        <Setter Property="MaxWidth" Value="1280" />
     </Style>
+    <!-- The exact limit; the grid around an editor keeps it at the left edge of the centred page column. -->
     <Style Selector="StackPanel.page.editorPage">
         <Setter Property="MaxWidth" Value="920" />
     </Style>
@@ -385,6 +498,21 @@
     </Style>
     <Style Selector="Button.danger">
         <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+    </Style>
+    <!-- The one button that destroys data; fixed colours like Button.accent, readable in both themes. -->
+    <Style Selector="Button.danger.solid /template/ ContentPresenter">
+        <Setter Property="Background" Value="#B4323F" />
+        <Setter Property="BorderBrush" Value="#B4323F" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger.solid:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="#962834" />
+        <Setter Property="BorderBrush" Value="#962834" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.danger.solid:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#7A1F29" />
+        <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button.quiet">
         <Setter Property="Background" Value="Transparent" />
@@ -503,6 +631,12 @@
     </Style>
     <Style Selector="ListBox.cards.clickable ListBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="TextBlock.navSection">
+        <Setter Property="Foreground" Value="#7F969E" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="14,14,0,2" />
     </Style>
     <Style Selector="Button.nav">
         <Setter Property="Background" Value="Transparent" />
