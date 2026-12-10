@@ -8,6 +8,14 @@
       },
       "applicationUrl": "https://localhost:7169;http://localhost:5235",
       "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}"
+    },
+    "Web (AOT)": {
+      "commandName": "Executable",
+      "executablePath": "python3",
+      "commandLineArgs": "-m http.server 5235 --bind localhost --directory ../../artifacts/web/wwwroot",
+      "workingDirectory": "$(ProjectDir)",
+      "launchBrowser": true,
+      "launchUrl": "http://localhost:5235"
     }
   }
 }

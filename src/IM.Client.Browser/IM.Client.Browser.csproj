@@ -8,12 +8,6 @@
         <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     </PropertyGroup>
 
-    <!-- Published Release builds are compiled ahead of time to WebAssembly; the interpreter that runs Debug
-         builds is too slow for scrolling and typing. AOT applies to dotnet publish, not dotnet run. -->
-    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
-        <RunAOTCompilation>true</RunAOTCompilation>
-    </PropertyGroup>
-
     <ItemGroup>
         <PackageReference Include="Avalonia.Browser"/>
         <ProjectReference Include="../IM.Client/IM.Client.csproj"/>
