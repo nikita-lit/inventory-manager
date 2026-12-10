@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Accounts"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Accounts.AccountEditorView" x:DataType="vm:AccountEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page editorPage">
+            <StackPanel.IsEnabled>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="!SaveCommand.IsRunning" />
+                    <Binding Path="!DeleteCommand.IsRunning" />
+                </MultiBinding>
+            </StackPanel.IsEnabled>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" RowDefinitions="Auto,Auto">
+                <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{DynamicResource L_Accounts}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                        <TextBlock Text="{DynamicResource L_Accounts}" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Grid.Row="1" Classes="pageSubtitle" Margin="0,4,0,0" Text="{DynamicResource L_Warehouse_worker_account}" IsVisible="{Binding IsNew}" />
+            </Grid>
+            <StackPanel Classes="formFields">
+                <StackPanel IsVisible="{Binding IsNew}">
+                    <Label Content="{DynamicResource L_Username}" Target="UsernameBox" />
+                    <TextBox x:Name="UsernameBox" PlaceholderText="{DynamicResource L_e_g__alex_smith}" MaxLength="100" Text="{Binding Username}" />
+                    <TextBlock Classes="secondary fieldHelp" Text="{DynamicResource L_Use_lowercase_letters__digits__dots__dashes_or_underscores_}" />
+                </StackPanel>
+                <StackPanel IsVisible="{Binding !IsNew}">
+                    <Label Content="{DynamicResource L_Role}" Target="RoleBox" />
+                    <ComboBox x:Name="RoleBox" ItemsSource="{Binding Roles}" SelectedIndex="{Binding RoleIndex}"
+                              AutomationProperties.Name="{DynamicResource L_Role}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RoleChoice">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Password}" Target="PasswordBox" IsVisible="{Binding IsNew}" />
+                    <Label Content="{DynamicResource L_New_password__optional_}" Target="PasswordBox" IsVisible="{Binding !IsNew}" />
+                    <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" TextInputOptions.ContentType="Password"
+                             AutomationProperties.HelpText="{DynamicResource L_At_least_8_characters_}" />
+                    <TextBlock Classes="secondary fieldHelp" Text="{DynamicResource L_At_least_8_characters_}" />
+                </StackPanel>
+            </StackPanel>
+            <controls:EditorActions />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,35 @@
+<Styles xmlns="https://github.com/avaloniaui">
+    <Style Selector="ComboBox.catalogCategory">
+        <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="Width" Value="216" />
+    </Style>
+    <!-- Only the place in the filter row; the look is the shared segmented control. -->
+    <Style Selector="Border.stockFilters">
+        <Setter Property="Grid.Column" Value="2" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <ContainerQuery Name="catalogFilters" Query="max-width:680">
+        <Style Selector="Border.stockFilters">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+    </ContainerQuery>
+    <ContainerQuery Name="catalogFilters" Query="max-width:440">
+        <Style Selector="Grid.catalogFilters > TextBox">
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+        <Style Selector="ComboBox.catalogCategory">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+        <Style Selector="Border.stockFilters">
+            <Setter Property="Grid.Row" Value="2" />
+        </Style>
+    </ContainerQuery>
+</Styles>

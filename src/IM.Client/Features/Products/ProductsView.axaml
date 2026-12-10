@@ -1,50 +1,176 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Products"
-             x:Class="IM.Client.Features.Products.ProductsView"
-             x:DataType="vm:ProductsViewModel">
-    <DockPanel Margin="16">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Content="Add" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}" />
-                <Button Content="Refresh" Command="{Binding LoadCommand}" />
-            </StackPanel>
-            <TextBlock Classes="title" Text="Products" />
-        </DockPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-            <TextBox PlaceholderText="Search by name or SKU" AutomationProperties.Name="Search"
-                     Text="{Binding Search, Delay=300}" />
-            <ComboBox Grid.Column="1" MaxWidth="160" AutomationProperties.Name="Category"
-                      ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
-                      DisplayMemberBinding="{Binding Name}" />
-        </Grid>
-        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
-        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock DockPanel.Dock="Top" Text="No products found." IsVisible="{Binding IsEmpty}" />
-        <ListBox ItemsSource="{Binding Items}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding CategoryName}" TextWrapping="Wrap" />
-                            <TextBlock Classes="secondary" TextWrapping="Wrap">
-                                <Run Text="{Binding Sku}" /><Run Text=" · " /><Run Text="{Binding SupplierName}" />
-                            </TextBlock>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Price, StringFormat={}{0:0.00} €}" TextAlignment="Right" />
-                            <TextBlock Text="{Binding Stock, StringFormat=Stock: {0}}" TextAlignment="Right" />
-                            <TextBlock Classes="error" TextAlignment="Right" IsVisible="{Binding IsBelowMinimum}"
-                                       Text="{Binding MinimumStock, StringFormat=Low stock (min {0})}" />
-                        </StackPanel>
-                        <Button Grid.Column="2" Content="Edit" VerticalAlignment="Center" CommandParameter="{Binding}"
-                                IsVisible="{Binding $parent[UserControl].((vm:ProductsViewModel)DataContext).CanEdit}"
-                                Command="{Binding $parent[UserControl].((vm:ProductsViewModel)DataContext).EditCommand}" />
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Products.ProductsView" x:DataType="vm:ProductsViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="/Styles/CatalogFilters.axaml" />
+        <!-- The product table shows columns on wide screens and stacked details on narrow ones. -->
+        <Style Selector=":is(Control).narrowCell">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <ContainerQuery Name="productTable" Query="max-width:860">
+            <Style Selector=":is(Control).wideCell">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector=":is(Control).narrowCell">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+    <Panel>
+
+        <DockPanel Classes="page">
+            <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="292">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="title" Text="{DynamicResource L_Products}" />
+                    <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Everything_you_stock__with_prices_and_stock_levels_}" />
+                </StackPanel>
+                <WrapPanel Classes="actions">
+                    <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_product}" /></StackPanel>
+                    </Button>
+                    <Button Click="ExportPdf">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Download" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Export_PDF}" /></StackPanel>
+                    </Button>
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <!-- Hidden until loaded, so the numbers never show zeros first. -->
+            <Panel DockPanel.Dock="Top" IsVisible="{Binding HasLoaded}">
+                <controls:ResponsiveGrid Classes="productSummary cards metrics" Columns="4" MinimumColumnWidth="130" Margin="0,0,0,16">
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Matching_products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding VisibleProducts}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Box" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units_in_stock}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding UnitsInStock, StringFormat={}{0:N0}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding InventoryValue, StringFormat={}{0:N2}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" /><TextBlock Classes="metric" Foreground="{DynamicResource WarningBrush}" Text="{Binding LowStockCount}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon warning" VerticalAlignment="Top"><controls:AppIcon Kind="Warning" /></Border>
+                        </Grid>
+                    </Border>
+                </controls:ResponsiveGrid>
+            </Panel>
+            <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16"
+                    Container.Name="catalogFilters" Container.Sizing="Width">
+                <Grid Classes="catalogFilters" ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
+                    <TextBox PlaceholderText="{DynamicResource L_Name_or_SKU}" AutomationProperties.Name="{DynamicResource L_Search_products_by_name_or_SKU}" VerticalAlignment="Center"
+                             Text="{Binding Search, Delay=300}">
+                        <TextBox.InnerLeftContent>
+                            <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                    <ComboBox Classes="catalogCategory" AutomationProperties.Name="{DynamicResource L_Category}" VerticalAlignment="Center"
+                              ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
+                    <Border Classes="stockFilters segmented" VerticalAlignment="Center">
+                        <WrapPanel ItemSpacing="2" LineSpacing="2">
+                            <Button Classes="chip segment" Classes.active="{Binding IsAllShown}" Content="{DynamicResource L_All}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="All" />
+                            <Button Classes="chip segment" Classes.active="{Binding IsInShown}" Content="{DynamicResource L_In_stock}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="In" />
+                            <Button Classes="chip segment" Classes.active="{Binding IsLowShown}" Content="{DynamicResource L_Below_minimum}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="Low" />
+                            <Button Classes="chip segment" Classes.active="{Binding IsOutShown}" Content="{DynamicResource L_Out_of_stock}"
+                                    Command="{Binding ShowStockCommand}" CommandParameter="Out" />
+                        </WrapPanel>
+                    </Border>
+                </Grid>
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_products_found}" Description="{DynamicResource L_Try_a_different_search_or_filter_}" Icon="Box" IsVisible="{Binding IsEmpty}" />
+
+            <Border Classes="card listFrame" VerticalAlignment="Top" Container.Name="productTable" Container.Sizing="Width" IsVisible="{Binding HasItems}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Classes="tableHeader wideCell" ColumnDefinitions="2.2*,*,*,110,130,64"
+                          ColumnSpacing="12" Margin="20,10">
+                        <Button Classes="sortHeader" Command="{Binding SortCommand}" CommandParameter="Name"
+                                HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource L_Sort_by_product}">
+                            <TextBlock Text="{Binding NameSortMark, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Product_0_}" />
+                        </Button>
+                        <TextBlock Grid.Column="1" Text="{DynamicResource L_Category}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{DynamicResource L_Supplier}" VerticalAlignment="Center" />
+                        <Button Grid.Column="3" Classes="sortHeader" Command="{Binding SortCommand}" CommandParameter="Price"
+                                HorizontalAlignment="Right" AutomationProperties.Name="{DynamicResource L_Sort_by_price}">
+                            <TextBlock Text="{Binding PriceSortMark, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Price_0_}" />
+                        </Button>
+                        <Button Grid.Column="4" Classes="sortHeader" Command="{Binding SortCommand}" CommandParameter="Stock"
+                                HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource L_Sort_by_stock}">
+                            <TextBlock Text="{Binding StockSortMark, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Stock_0_}" />
+                        </Button>
                     </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </DockPanel>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table headed" Classes.clickable="{Binding IsClickable}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             AutomationProperties.Name="{DynamicResource L_Products}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Panel>
+                                    <!-- Wide screens: one row per product with a column for each detail. -->
+                                    <Grid Classes="wideCell" ColumnDefinitions="2.2*,*,*,110,130,64" ColumnSpacing="12">
+                                        <Grid ColumnDefinitions="36,*" ColumnSpacing="12">
+                                            <Border Classes="iconTile" VerticalAlignment="Center">
+                                                <controls:AppIcon Kind="Box" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Classes="secondary" Text="{Binding Sku}" FontSize="12" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Grid.Column="1" Text="{Binding CategoryName}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding SupplierName}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Price, StringFormat={}{0:N2} €}" VerticalAlignment="Center"
+                                                   TextAlignment="Right" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                        <StackPanel Grid.Column="4" Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Classes="badge" Classes.warning="{Binding IsLowStock}" Classes.critical="{Binding IsOutOfStock}"
+                                                       Text="{Binding StockLabel}" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                                            <TextBlock Classes="secondary" FontSize="12" IsVisible="{Binding IsBelowMinimum}"
+                                                       Text="{Binding MinimumStock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Minimum__0_}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="5" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                                IsVisible="{Binding $parent[UserControl].((vm:ProductsViewModel)DataContext).CanEdit}"
+                                                Command="{Binding $parent[UserControl].((vm:ProductsViewModel)DataContext).EditCommand}" />
+                                    </Grid>
+                                    <!-- Narrow screens: the details stack under the name. -->
+                                    <Grid Classes="narrowCell" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap" Text="{Binding Summary}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Top" CommandParameter="{Binding}"
+                                                IsVisible="{Binding $parent[UserControl].((vm:ProductsViewModel)DataContext).CanEdit}"
+                                                Command="{Binding $parent[UserControl].((vm:ProductsViewModel)DataContext).EditCommand}" />
+                                        <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" ItemSpacing="8" LineSpacing="4">
+                                            <TextBlock Text="{Binding Price, StringFormat={}{0:N2} €}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <TextBlock Classes="badge" Classes.warning="{Binding IsLowStock}" Classes.critical="{Binding IsOutOfStock}"
+                                                       Text="{Binding StockLabel}" />
+                                            <TextBlock Classes="secondary" FontSize="12" IsVisible="{Binding IsBelowMinimum}" VerticalAlignment="Center"
+                                                       Text="{Binding MinimumStock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Minimum__0_}" />
+                                        </WrapPanel>
+                                    </Grid>
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
 </UserControl>

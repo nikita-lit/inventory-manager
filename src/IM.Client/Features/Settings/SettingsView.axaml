@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Settings"
+             x:Class="IM.Client.Features.Settings.SettingsView" x:DataType="vm:SettingsViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page editorPage">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="title" Text="{DynamicResource L_Settings}" />
+                <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Appearance_and_language_on_this_device_}" />
+            </StackPanel>
+            <StackPanel Classes="formFields">
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Theme}" Target="ThemeBox" />
+                    <ComboBox x:Name="ThemeBox" AutomationProperties.Name="{DynamicResource L_Theme}"
+                              ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ThemeChoice">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Language}" Target="LanguageBox" />
+                    <ComboBox x:Name="LanguageBox" AutomationProperties.Name="{DynamicResource L_Language}"
+                              ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
+                </StackPanel>
+            </StackPanel>
+            <Border Classes="formFooter">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="secondary" Text="{DynamicResource L_This_preference_is_saved_on_this_device_}" />
+                    <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

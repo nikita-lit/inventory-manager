@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.Orders"
+             x:Class="IM.Client.Features.Orders.OrderDetailsView" x:DataType="vm:OrderDetailsViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page" Spacing="20">
+            <controls:ResponsiveGrid Classes="pageHeader" MinimumColumnWidth="300" Margin="0,0,0,8">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="title" Text="{Binding Order.Number, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Order__0_}" />
+                    <TextBlock Classes="secondary" Text="{Binding Order.CreatedAt.LocalDateTime, StringFormat={}{0:dd.MM.yyyy HH:mm}}" />
+                </StackPanel>
+                <WrapPanel Classes="actions">
+                    <Button x:Name="BackButton" Command="{Binding BackCommand}" AutomationProperties.Name="{DynamicResource L_Back}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                            <TextBlock Text="{DynamicResource L_Back}" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:ResponsiveGrid Classes="cards metrics" Columns="3" MinimumColumnWidth="130">
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Total____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Order.Total, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Order.Quantity, StringFormat={}{0:N0}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Products}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding ProductCount}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Box" /></Border>
+                    </Grid>
+                </Border>
+            </controls:ResponsiveGrid>
+            <Border Classes="card listFrame" VerticalAlignment="Top">
+                <ListBox Classes="table clickable" ItemsSource="{Binding Order.Lines}" SelectedItem="{Binding SelectedLine}"
+                         AutomationProperties.Name="{DynamicResource L_Order_lines}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Classes="secondary" FontSize="12">
+                                        <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding UnitPrice, StringFormat={}{0:N2} €}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

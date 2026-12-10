@@ -1,40 +1,236 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Orders"
+             xmlns:api="using:IM.Client.Api"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Orders.OrderView"
-             x:DataType="vm:OrderViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="12" IsEnabled="{Binding !SubmitCommand.IsRunning}">
-            <TextBlock Classes="title" Text="New order" />
-            <controls:ProductPicker />
-            <Button Content="Add to order" Command="{Binding AddLineCommand}" />
-            <ItemsControl ItemsSource="{Binding Lines}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" Margin="0,4">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Classes="secondary">
-                                    <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding Product.Price, StringFormat={}{0:0.00} €}" />
-                                </TextBlock>
+             x:Class="IM.Client.Features.Orders.OrderView" x:DataType="vm:OrderViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="/Styles/CatalogProductTable.axaml" />
+        <Style Selector="Button.orderCartToggle, Button.orderCartBack">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="vm|OrderView.narrow:not(.cartOpen) Button.orderCartToggle, vm|OrderView.narrow.cartOpen Button.orderCartBack">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Border.orderCart">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <!-- A square plus beside each product; its name is in the tooltip. -->
+        <Style Selector="Button.addButton">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.cartLine">
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="0,8" />
+        </Style>
+        <Style Selector="Border.stepper.compact">
+            <Setter Property="Height" Value="28" />
+        </Style>
+        <Style Selector="Border.stepper.compact Button.stepperButton">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+        </Style>
+        <Style Selector="TextBlock.lineWarning">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.lineWarning.critical">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="Button.lineRemove">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        </Style>
+        <!-- A phone-wide summary: the name gets the whole first line, the stepper and total go under it. -->
+        <ContainerQuery Name="cartLines" Query="max-width:300">
+            <Style Selector="TextBlock.cartName">
+                <Setter Property="Grid.ColumnSpan" Value="3" />
+            </Style>
+            <Style Selector="Border.stepper.compact, TextBlock.cartTotal">
+                <Setter Property="Grid.Row" Value="1" />
+                <Setter Property="Grid.RowSpan" Value="1" />
+            </Style>
+            <Style Selector="Button.lineRemove">
+                <Setter Property="Grid.RowSpan" Value="1" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+            </Style>
+        </ContainerQuery>
+        <Style Selector="Button.lineRemove:pointerover /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="vm|OrderView.narrow Border.orderCart">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="vm|OrderView.narrow:not(.cartOpen) Border.orderCart, vm|OrderView.narrow.cartOpen DockPanel.orderCatalog">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="vm|OrderView.narrow DockPanel.orderCatalog">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="vm|OrderView.narrow:not(.cartOpen) controls|OperationNotice">
+            <Setter Property="Margin" Value="0,0,0,56" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <DockPanel Classes="page" IsEnabled="{Binding !ConfirmSubmitCommand.IsRunning}">
+            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,20">
+                <TextBlock Classes="title" Text="{DynamicResource L_New_order}" />
+                <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Stock_is_removed_when_the_order_is_created_}" />
+            </StackPanel>
+
+            <Button x:Name="OpenCartButton" DockPanel.Dock="Bottom" Classes="accent orderCartToggle" Click="OpenCart"
+                    HorizontalAlignment="Stretch" Margin="0,12,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <controls:AppIcon Kind="Order" Width="18" Height="18" />
+                    <TextBlock Text="{Binding CartSummary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+
+            <Grid x:Name="OrderPanels" ColumnDefinitions="2*,*" ColumnSpacing="16">
+                <DockPanel Classes="orderCatalog">
+                    <controls:ProductFormFilters DockPanel.Dock="Top" Margin="0,0,0,16" />
+                    <Panel>
+                        <controls:EmptyState Title="{DynamicResource L_No_products_found}" Description="{DynamicResource L_Try_a_different_search_or_filter_}"
+                                             Icon="Box" IsVisible="{Binding !HasMatches}" VerticalAlignment="Top" />
+                        <Border Classes="card listFrame" Container.Name="catalogTable" Container.Sizing="Width"
+                                IsVisible="{Binding HasMatches}" VerticalAlignment="Top">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Classes="catalogWideRow" ColumnDefinitions="*,32" ColumnSpacing="12" Margin="20,10">
+                                    <Grid Classes="tableHeader" ColumnDefinitions="2.2*,*,*,110,130" ColumnSpacing="12">
+                                        <TextBlock Text="{DynamicResource L_Product}" />
+                                        <TextBlock Grid.Column="1" Text="{DynamicResource L_Category}" />
+                                        <TextBlock Grid.Column="2" Text="{DynamicResource L_Supplier}" />
+                                        <TextBlock Grid.Column="3" Text="{DynamicResource L_Price}" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="4" Text="{DynamicResource L_Stock}" />
+                                    </Grid>
+                                </Grid>
+                                <Border DockPanel.Dock="Top" Classes="tableRule" />
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Matches}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="api:Product">
+                                                <Border Classes="catalogRow" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="20,12">
+                                                    <Grid ColumnDefinitions="*,32" ColumnSpacing="12">
+                                                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CatalogProductDetails}"
+                                                                          HorizontalContentAlignment="Stretch" />
+                                                        <Button Grid.Column="1" Classes="rowAction addButton" VerticalAlignment="Center" IsEnabled="{Binding !IsOutOfStock}"
+                                                                CommandParameter="{Binding}" Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).AddProductCommand}"
+                                                                AutomationProperties.Name="{DynamicResource L_Add_to_order}" ToolTip.Tip="{DynamicResource L_Add_to_order}">
+                                                            <controls:AppIcon Kind="Plus" Width="18" Height="18" />
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Panel>
+                </DockPanel>
+
+                <Border x:Name="OrderCart" Classes="card orderCart" VerticalAlignment="Top">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+                            <Button x:Name="CloseCartButton" Classes="orderCartBack" Click="CloseCart" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                                    <TextBlock Text="{DynamicResource L_Back_to_products}" />
+                                </StackPanel>
+                            </Button>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Order_summary}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" Text="{Binding LinesSummary}" VerticalAlignment="Center"
+                                           IsVisible="{Binding HasLines}" />
+                            </Grid>
+                        </StackPanel>
+                        <Border DockPanel.Dock="Bottom" Classes="formFooter" Margin="0,12,0,0">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <TextBlock Text="{DynamicResource L_Order_total}" VerticalAlignment="Center" FontWeight="Medium" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Total, StringFormat={}{0:N2} €}" FontSize="20" FontWeight="SemiBold" />
+                                </Grid>
+                                <Button Content="{DynamicResource L_Create_order}" Classes="accent" Command="{Binding SubmitCommand}"
+                                        IsEnabled="{Binding CanSubmit}" IsVisible="{Binding !IsConfirming}" HorizontalAlignment="Stretch" />
+                                <StackPanel Spacing="10" IsVisible="{Binding IsConfirming}">
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Text="{Binding Total, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Create_this_order_for__0_N2____}" />
+                                    <TextBlock Classes="badge warning" TextWrapping="Wrap" IsVisible="{Binding HasLowStockLines}"
+                                               Text="{DynamicResource L_Some_products_will_drop_below_their_minimum_}" />
+                                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                        <Button Content="{DynamicResource L_Create_order}" Classes="accent" Command="{Binding ConfirmSubmitCommand}" />
+                                        <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelSubmitCommand}" />
+                                    </WrapPanel>
+                                </StackPanel>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                                       Text="{Binding Total, StringFormat={}{0:0.00} €}" />
-                            <Button Grid.Column="2" Content="Remove" CommandParameter="{Binding}"
-                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).RemoveLineCommand}" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock FontWeight="SemiBold" IsVisible="{Binding HasLines}"
-                       Text="{Binding Total, StringFormat=Total: {0:0.00} €}" />
-            <TextBlock Classes="error" Text="{Binding Error}"
-                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <TextBlock Classes="success" Text="{Binding Message}"
-                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Button Content="Create order" Classes="accent" IsEnabled="{Binding HasLines}"
-                    Command="{Binding SubmitCommand}" />
-        </StackPanel>
-    </ScrollViewer>
+                        </Border>
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <!-- Room on the right for the scroll bar, so it never covers the totals. -->
+                            <StackPanel Margin="0,0,14,0" Container.Name="cartLines" Container.Sizing="Width">
+                                <TextBlock Classes="secondary" Text="{DynamicResource L_No_products_added}" IsVisible="{Binding !HasLines}" />
+                                <ItemsControl ItemsSource="{Binding Lines}" IsVisible="{Binding HasLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:OrderLine">
+                                            <!-- One compact row per product, so a long order still fits: name and unit price, stepper, total, remove. -->
+                                            <Border Classes="cartLine">
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="2">
+                                                    <TextBlock Classes="cartName" Text="{Binding Product.Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <StackPanel Grid.Row="1" Spacing="1">
+                                                        <TextBlock Classes="secondary" FontSize="12">
+                                                            <Run Text="× " /><Run Text="{Binding Product.Price, StringFormat={}{0:N2} €}" />
+                                                        </TextBlock>
+                                                        <TextBlock Classes="lineWarning critical" IsVisible="{Binding IsOverStock}"
+                                                                   Text="{Binding Product.Stock, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Only__0__in_stock}" />
+                                                        <TextBlock Classes="lineWarning" IsVisible="{Binding IsBelowMinimumAfter}" Text="{DynamicResource L_Drops_below_its_minimum}" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Grid.RowSpan="2" Classes="stepper compact" VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Button Classes="quiet stepperButton" CommandParameter="{Binding}" AutomationProperties.Name="{DynamicResource L_One_less}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).DecreaseCommand}">
+                                                                <controls:AppIcon Kind="Minus" Width="14" Height="14" />
+                                                            </Button>
+                                                            <TextBlock Text="{Binding Quantity}" MinWidth="26" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                            <Button Classes="quiet stepperButton" CommandParameter="{Binding}" AutomationProperties.Name="{DynamicResource L_One_more}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).IncreaseCommand}">
+                                                                <controls:AppIcon Kind="Plus" Width="14" Height="14" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <TextBlock Grid.Column="2" Grid.RowSpan="2" Classes="cartTotal" Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold"
+                                                               MinWidth="72" TextAlignment="Right" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="3" Grid.RowSpan="2" Classes="quiet lineRemove" VerticalAlignment="Center"
+                                                            AutomationProperties.Name="{DynamicResource L_Remove}" ToolTip.Tip="{DynamicResource L_Remove}"
+                                                            CommandParameter="{Binding}" Command="{Binding $parent[ItemsControl].((vm:OrderViewModel)DataContext).RemoveLineCommand}">
+                                                        <controls:AppIcon Kind="Close" Width="16" Height="16" />
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </DockPanel>
+        <controls:OperationNotice />
+    </Panel>
 </UserControl>

@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.History"
+             x:Class="IM.Client.Features.History.OrdersView" x:DataType="vm:OrdersViewModel">
+    <UserControl.Styles>
+        <Style Selector=":is(Control).narrowCell">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <ContainerQuery Name="orderTable" Query="max-width:720">
+            <Style Selector=":is(Control).wideCell">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector=":is(Control).narrowCell">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+    <Panel>
+        <DockPanel Margin="0,16,0,0">
+            <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Panel DockPanel.Dock="Top" IsVisible="{Binding IsEmpty}">
+                <controls:EmptyState Title="{DynamicResource L_No_orders_yet}" Icon="Order"
+                                     Description="{DynamicResource L_Orders_created_on_the_New_order_page_appear_here_}" IsVisible="{Binding !IsFiltered}" />
+                <controls:EmptyState Title="{DynamicResource L_No_orders_found}" Icon="Order"
+                                     Description="{DynamicResource L_Try_a_different_search_or_filter_}" IsVisible="{Binding IsFiltered}" />
+            </Panel>
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}"
+                    Container.Name="orderTable" Container.Sizing="Width">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Classes="tableHeader wideCell" ColumnDefinitions="130,130,2.5*,70,110" ColumnSpacing="16" Margin="20,10">
+                        <TextBlock Text="{DynamicResource L_Order}" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource L_Date}" />
+                        <TextBlock Grid.Column="2" Text="{DynamicResource L_Products}" />
+                        <TextBlock Grid.Column="3" Text="{DynamicResource L_Units}" TextAlignment="Right" />
+                        <TextBlock Grid.Column="4" Text="{DynamicResource L_Total}" TextAlignment="Right" />
+                    </Grid>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table headed" Classes.clickable="{Binding IsClickable}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             AutomationProperties.Name="{DynamicResource L_Orders}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Panel>
+                                    <!-- Wide: one column per detail under the header. -->
+                                    <Grid Classes="wideCell" ColumnDefinitions="130,130,2.5*,70,110" ColumnSpacing="16">
+                                        <TextBlock Text="{Binding Number, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Order__0_}"
+                                                   FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="secondary" VerticalAlignment="Center"
+                                                   Text="{Binding CreatedAt.LocalDateTime, StringFormat={}{0:dd.MM.yyyy HH:mm}}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding LinesSummary}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Quantity}" TextAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="4" Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="SemiBold"
+                                                   TextAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <!-- Narrow: the products listed under the order. -->
+                                    <StackPanel Classes="narrowCell" Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{Binding Number, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L_Order__0_}" FontWeight="SemiBold" />
+                                                <TextBlock Classes="secondary" FontSize="12"
+                                                           Text="{Binding CreatedAt.LocalDateTime, StringFormat={}{0:dd.MM.yyyy HH:mm}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" FontSize="16" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Right" />
+                                                <TextBlock Classes="secondary" FontSize="12" Text="{Binding Quantity, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0__units}"
+                                                           HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,2">
+                                                        <TextBlock Classes="secondary" TextWrapping="Wrap">
+                                                            <Run Text="{Binding Quantity}" /><Run Text=" × " /><Run Text="{Binding ProductName}" />
+                                                        </TextBlock>
+                                                        <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Total, StringFormat={}{0:N2} €}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
+</UserControl>

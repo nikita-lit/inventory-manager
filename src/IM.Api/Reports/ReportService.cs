@@ -109,6 +109,38 @@ public class ReportService( InventoryDbContext db, ProductService products, Time
             categories );
     }
 
+    // The last days up to today, in the shop's time zone.
+    public async Task<List<DailySalesResponse>> GetDailySalesAsync( int days, CancellationToken cancellationToken )
+    {
+        if ( days < 1 || days > 366 )
+            throw ApiException.BadRequest( "days must be between 1 and 366." );
+
+        var today = DateOnly.FromDateTime( TimeZoneInfo.ConvertTime( DateTimeOffset.UtcNow, shopTimeZone ).DateTime );
+        var first = today.AddDays( 1 - days );
+        var start = StartOfDay( first );
+        var end = StartOfDay( today.AddDays( 1 ) );
+
+        var lines = await db.OrderLines
+            .Where( x => x.Order.CreatedAt >= start && x.Order.CreatedAt < end )
+            .Select( x => new { x.Order.CreatedAt, x.Quantity, x.UnitPrice } )
+            .ToListAsync( cancellationToken );
+
+        var result = new List<DailySalesResponse>();
+        for ( var date = first; date <= today; date = date.AddDays( 1 ) )
+        {
+            var sold = lines.Where( x => ToShopDate( x.CreatedAt ) == date ).ToList();
+            result.Add( new DailySalesResponse( date, sold.Sum( x => (long)x.Quantity ),
+                sold.Sum( x => x.Quantity * x.UnitPrice ) ) );
+        }
+
+        return result;
+    }
+
+    private DateOnly ToShopDate( DateTimeOffset moment )
+    {
+        return DateOnly.FromDateTime( TimeZoneInfo.ConvertTime( moment, shopTimeZone ).DateTime );
+    }
+
     // The shop's calendar day: orders are stored in UTC, which would put sales after midnight on the previous day.
     private DateTimeOffset StartOfDay( DateOnly date )
     {

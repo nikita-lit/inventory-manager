@@ -1,58 +1,25 @@
-﻿/* HTML styles for the splash screen */
-.avalonia-splash {
-    position: absolute;
-    height: 100%;
-    width: 100%;
-    background: white;
-    font-family: 'Outfit', sans-serif;
-    justify-content: center;
-    align-items: center;
-    display: flex;
-    pointer-events: none;
+:root {
+    color-scheme: light dark;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    /* Match the browser loader to the theme resources in AppStyles.axaml. */
+    --page-background: light-dark(#fafafa, #0a0a0b);
+    --text-primary: light-dark(#18181b, #fafafa);
+    --text-secondary: light-dark(#52525b, #a1a1aa);
+    --track-background: light-dark(#e4e4e7, #2e2e33);
+    --accent: light-dark(#2563eb, #60a5fa);
+    background: var(--page-background);
 }
-
-/* Light theme styles */
-@media (prefers-color-scheme: light) {
-    .avalonia-splash {
-        background: white;
-    }
-
-    .avalonia-splash h2 {
-        color: #1b2a4e;
-    }
-
-    .avalonia-splash a {
-        color: #0D6EFD;
-    }
-}
-
-@media (prefers-color-scheme: dark) {
-    .avalonia-splash {
-        background: #1b2a4e;
-    }
-
-    .avalonia-splash h2 {
-        color: white;
-    }
-
-    .avalonia-splash a {
-        color: white;
-    }
-}
-
-.avalonia-splash h2 {
-    font-weight: 400;
-    font-size: 1.5rem;
-}
-
-.avalonia-splash a {
-    text-decoration: none;
-    font-size: 2.5rem;
-    display: block;
-}
-
-.avalonia-splash.splash-close {
-    transition: opacity 200ms, display 200ms;
-    display: none;
-    opacity: 0;
-}
+:root[data-theme="Light"] { color-scheme: light; }
+:root[data-theme="Dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body, #out { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { overscroll-behavior: none; }
+.avalonia-splash { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--page-background); color: var(--text-primary); }
+.splash-brand { display: grid; justify-items: center; gap: 12px; text-align: center; max-width: 100%; }
+.splash-brand h1 { font-size: clamp(22px, 5vw, 28px); font-weight: 600; letter-spacing: -.7px; margin: 0; }
+.splash-brand p { color: var(--text-secondary); font-size: 14px; margin: 0; }
+.loading-track { width: min(160px, 100%); height: 3px; margin-top: 8px; border-radius: 4px; background: var(--track-background); overflow: hidden; }
+.loading-track div { height: 100%; width: 40%; border-radius: inherit; background: var(--accent); animation: loading 1s ease-in-out infinite alternate; }
+@keyframes loading { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .loading-track div { animation: none; margin-inline: auto; } }
+.avalonia-splash.splash-close { display: none; }

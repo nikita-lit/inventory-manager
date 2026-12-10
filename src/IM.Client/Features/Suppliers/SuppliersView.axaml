@@ -1,37 +1,113 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Suppliers"
-             x:Class="IM.Client.Features.Suppliers.SuppliersView"
-             x:DataType="vm:SuppliersViewModel">
-    <DockPanel Margin="16">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Content="Add" IsVisible="{Binding CanEdit}" Command="{Binding AddCommand}" />
-                <Button Content="Refresh" Command="{Binding LoadCommand}" />
-            </StackPanel>
-            <TextBlock Classes="title" Text="Suppliers" />
-        </DockPanel>
-        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
-        <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock DockPanel.Dock="Top" Text="There are no suppliers yet." IsVisible="{Binding IsEmpty}" />
-        <ListBox ItemsSource="{Binding Items}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding Email}"
-                                       IsVisible="{Binding Email, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                            <TextBlock Text="{Binding Phone}"
-                                       IsVisible="{Binding Phone, Converter={x:Static ObjectConverters.IsNotNull}}" />
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Suppliers.SuppliersView" x:DataType="vm:SuppliersViewModel">
+    <UserControl.Styles>
+        <Style Selector=":is(Control).narrowCell">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <ContainerQuery Name="supplierTable" Query="max-width:820">
+            <Style Selector=":is(Control).wideCell">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector=":is(Control).narrowCell">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+    <Panel>
+        <DockPanel Classes="page">
+            <controls:ResponsiveGrid DockPanel.Dock="Top" Classes="pageHeader" MinimumColumnWidth="310">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="title" Text="{DynamicResource L_Suppliers}" />
+                    <TextBlock Classes="pageSubtitle" Text="{DynamicResource L_Who_delivers_your_products_}" />
+                </StackPanel>
+                <WrapPanel Classes="actions">
+                    <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding CanEdit}">
+                        <StackPanel Orientation="Horizontal" Spacing="8"><controls:AppIcon Kind="Plus" Width="18" Height="18" /><TextBlock Text="{DynamicResource L_Add_supplier}" /></StackPanel>
+                    </Button>
+                    <Button Click="ExportPdf">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:AppIcon Kind="Download" Width="18" Height="18" />
+                            <TextBlock Text="{DynamicResource L_Export_PDF}" />
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Edit" VerticalAlignment="Center" CommandParameter="{Binding}"
-                                IsVisible="{Binding $parent[UserControl].((vm:SuppliersViewModel)DataContext).CanEdit}"
-                                Command="{Binding $parent[UserControl].((vm:SuppliersViewModel)DataContext).EditCommand}" />
+                    </Button>
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <Border DockPanel.Dock="Top" Classes="card summaryCard" Margin="0,0,0,16">
+                <TextBox Text="{Binding Search, Delay=175}" PlaceholderText="{DynamicResource L_Name__email_or_phone}"
+                         AutomationProperties.Name="{DynamicResource L_Search_suppliers}">
+                    <TextBox.InnerLeftContent>
+                        <controls:AppIcon Kind="Search" Width="18" Height="18" Margin="10,0,8,0" Foreground="{DynamicResource TextSecondary}" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+            </Border>
+            <TextBlock DockPanel.Dock="Top" Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:EmptyState DockPanel.Dock="Top" Title="{DynamicResource L_No_suppliers_found}" Description="{DynamicResource L_Try_a_different_search_or_add_a_supplier_}" Icon="Truck" IsVisible="{Binding IsEmpty}" />
+            <!-- A table like the product list: a column per detail on wide screens, stacked details on narrow ones. -->
+            <Border Classes="card listFrame" VerticalAlignment="Top" IsVisible="{Binding HasItems}"
+                    Container.Name="supplierTable" Container.Sizing="Width">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Classes="tableHeader wideCell" ColumnDefinitions="1.6*,1.5*,150,90,120,130,64" ColumnSpacing="12" Margin="20,10">
+                        <TextBlock Text="{DynamicResource L_Supplier}" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource L_Email}" />
+                        <TextBlock Grid.Column="2" Text="{DynamicResource L_Phone}" />
+                        <TextBlock Grid.Column="3" Text="{DynamicResource L_Products}" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="4" Text="{DynamicResource L_Below_minimum}" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="5" Text="{DynamicResource L_Stock_value____}" HorizontalAlignment="Right" />
                     </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </DockPanel>
+                    <controls:Pager DockPanel.Dock="Bottom" />
+                    <ListBox Classes="table headed" Classes.clickable="{Binding IsClickable}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             AutomationProperties.Name="{DynamicResource L_Suppliers}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Panel>
+                                    <Grid Classes="wideCell" ColumnDefinitions="1.6*,1.5*,150,90,120,130,64" ColumnSpacing="12">
+                                        <Grid ColumnDefinitions="36,*" ColumnSpacing="12">
+                                            <Border Classes="iconTile" VerticalAlignment="Center"><controls:AppIcon Kind="Truck" /></Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <TextBlock Grid.Column="1" Classes="secondary ellipsis" Text="{Binding Email, FallbackValue='—', TargetNullValue='—'}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding Phone, FallbackValue='—', TargetNullValue='—'}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Stock.Products, FallbackValue=''}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <Panel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Stock.BelowMinimum, FallbackValue=''}" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold"
+                                                       IsVisible="{Binding Stock.HasBelowMinimum, FallbackValue=False}" />
+                                            <TextBlock Classes="secondary" Text="0" IsVisible="{Binding !Stock.HasBelowMinimum, FallbackValue=False}" />
+                                        </Panel>
+                                        <TextBlock Grid.Column="5" Text="{Binding Stock.Value, StringFormat={}{0:N2} €, FallbackValue=''}" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <Button Grid.Column="6" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                                IsVisible="{Binding $parent[UserControl].((vm:SuppliersViewModel)DataContext).CanEdit}"
+                                                Command="{Binding $parent[UserControl].((vm:SuppliersViewModel)DataContext).EditCommand}" />
+                                    </Grid>
+                                    <Grid Classes="narrowCell" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="4" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Classes="secondary" Text="{Binding Email}" FontSize="12" IsVisible="{Binding Email, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <TextBlock Classes="secondary" Text="{Binding Phone}" FontSize="12" IsVisible="{Binding Phone, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <WrapPanel ItemSpacing="8" LineSpacing="4" Margin="0,2,0,0">
+                                                <TextBlock Classes="secondary" FontSize="12" Text="{Binding Stock.Text, FallbackValue=''}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="badge warning" Text="{Binding Stock.BelowMinimumLabel, FallbackValue=''}"
+                                                           IsVisible="{Binding Stock.HasBelowMinimum, FallbackValue=False}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{DynamicResource L_Edit}" Classes="rowAction" VerticalAlignment="Top" CommandParameter="{Binding}"
+                                                IsVisible="{Binding $parent[UserControl].((vm:SuppliersViewModel)DataContext).CanEdit}"
+                                                Command="{Binding $parent[UserControl].((vm:SuppliersViewModel)DataContext).EditCommand}" />
+                                    </Grid>
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
 </UserControl>

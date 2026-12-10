@@ -1,22 +1,35 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.ViewModels"
-             x:Class="IM.Client.Controls.EditorActions"
-             x:DataType="vm:EditorViewModel">
-    <StackPanel Spacing="12">
-        <TextBlock Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <WrapPanel ItemSpacing="8" LineSpacing="8">
-            <Button Content="Save" Classes="accent" Command="{Binding SaveCommand}" />
-            <Button Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Content="Delete" IsVisible="{Binding !IsNew}" Command="{Binding AskDeleteCommand}" />
-        </WrapPanel>
-        <StackPanel Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
-            <TextBlock Classes="error" Text="{Binding DeleteQuestion}" />
-            <WrapPanel ItemSpacing="8" LineSpacing="8">
-                <Button Content="Yes, delete" Command="{Binding DeleteCommand}" />
-                <Button Content="Keep" Command="{Binding KeepItemCommand}" />
-            </WrapPanel>
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Controls.EditorActions" x:DataType="vm:EditorViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.editorDelete">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="controls|ResponsiveGrid.narrow > Button.editorDelete">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+    </UserControl.Styles>
+    <Border Classes="formFooter">
+        <StackPanel Spacing="12">
+            <TextBlock Classes="error" Text="{Binding Error}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:ResponsiveGrid MinimumColumnWidth="220" FirstColumnWeight="1.25" ColumnSpacing="12" RowSpacing="12" IsVisible="{Binding !IsConfirmingDelete}">
+                <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Button Content="{Binding SaveLabel}" Classes="accent" Command="{Binding SaveCommand}" />
+                    <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelCommand}" />
+                </WrapPanel>
+                <Button Content="{DynamicResource L_Delete}" Classes="quiet danger editorDelete"
+                        IsVisible="{Binding !IsNew}" Command="{Binding AskDeleteCommand}" />
+            </controls:ResponsiveGrid>
+            <StackPanel Spacing="8" IsVisible="{Binding IsConfirmingDelete}">
+                <TextBlock Text="{Binding DeleteQuestion}" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                    <Button Content="{DynamicResource L_Delete}" Classes="danger solid" Command="{Binding DeleteCommand}" />
+                    <Button Content="{DynamicResource L_Cancel}" Command="{Binding KeepItemCommand}" />
+                </WrapPanel>
+            </StackPanel>
         </StackPanel>
-    </StackPanel>
+    </Border>
 </UserControl>

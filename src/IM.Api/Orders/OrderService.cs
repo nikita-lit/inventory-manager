@@ -3,11 +3,46 @@ using IM.Api.Products;
 using IM.Api.Realtime;
 using IM.Core.Entities;
 using IM.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace IM.Api.Orders;
 
 public class OrderService( InventoryDbContext db, ProductService products, StockNotifier notifier )
 {
+    public async Task<List<OrderResponse>> GetRecentAsync( DateTimeOffset? from, DateTimeOffset? to, int take,
+        CancellationToken cancellationToken )
+    {
+        var query = db.Orders.AsQueryable();
+
+        // PostgreSQL accepts only UTC values for timestamptz.
+        if ( from is not null )
+            query = query.Where( x => x.CreatedAt >= from.Value.ToUniversalTime() );
+        if ( to is not null )
+            query = query.Where( x => x.CreatedAt < to.Value.ToUniversalTime() );
+
+        var orders = await query
+            .OrderByDescending( x => x.CreatedAt )
+            .Take( take )
+            .Select( x => new
+            {
+                x.Id,
+                x.CreatedAt,
+                Lines = x.Lines
+                    .Select( l => new OrderLineResponse( l.ProductId, l.Product.Name, l.Quantity, l.UnitPrice ) )
+                    .ToList()
+            } )
+            .ToListAsync( cancellationToken );
+
+        var result = new List<OrderResponse>();
+        foreach ( var order in orders )
+        {
+            var total = order.Lines.Sum( x => x.Quantity * x.UnitPrice );
+            result.Add( new OrderResponse( order.Id, order.CreatedAt, total, order.Lines ) );
+        }
+
+        return result;
+    }
+
     public async Task<OrderResponse> CreateAsync( OrderRequest request, CancellationToken cancellationToken )
     {
         // JSON may contain null elements despite the non-nullable type.

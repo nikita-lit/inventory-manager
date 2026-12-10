@@ -1,16 +1,115 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Login"
-             x:Class="IM.Client.Features.Login.LoginView"
-             x:DataType="vm:LoginViewModel">
-    <StackPanel MaxWidth="320" Margin="16" Spacing="12" VerticalAlignment="Center">
-        <TextBlock Classes="title" Text="Inventory Manager" />
-        <TextBox PlaceholderText="Username" Text="{Binding Username}" AutomationProperties.Name="Username" />
-        <TextBox PlaceholderText="Password" Text="{Binding Password}" AutomationProperties.Name="Password"
-                 PasswordChar="•" TextInputOptions.ContentType="Password" />
-        <TextBlock Classes="error" Text="{Binding Error}"
-                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <Button Content="Log in" Classes="accent" IsDefault="True" HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center" Command="{Binding LoginCommand}" />
-    </StackPanel>
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Login.LoginView" x:DataType="vm:LoginViewModel"
+             Background="{DynamicResource PageBackground}">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.previewStockQuantity">
+            <Setter Property="Foreground" Value="#FBBF24" />
+        </Style>
+        <Style Selector="TextBlock.previewStockQuantity.outOfStock">
+            <Setter Property="Foreground" Value="#F87171" />
+        </Style>
+    </UserControl.Styles>
+    <Panel>
+        <Grid x:Name="LoginLayout" ColumnDefinitions="*,*">
+            <!-- A brand panel: the name, one line, and a preview of the app instead of a stock picture. Always dark. -->
+            <Border x:Name="Story" Background="#111113">
+                <Panel>
+                    <controls:DotBackdrop DotBrush="#232328" />
+                    <Grid RowDefinitions="Auto,*" Margin="48,40">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Background="#2563EB" CornerRadius="12" Width="44" Height="44">
+                                <controls:AppIcon Kind="Logo" Foreground="#FFFFFF" Width="26" Height="26"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Inventory Manager" Foreground="White" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="36" MaxWidth="500">
+                            <TextBlock Text="{DynamicResource L_Manage_products__stock_and_orders}" Foreground="White" FontSize="36" FontWeight="SemiBold"
+                                       LetterSpacing="-1" TextWrapping="Wrap" />
+                            <!-- Decoration only: two cards in the app's own style, overlapping. -->
+                            <Viewbox Stretch="Uniform" MaxHeight="320" HorizontalAlignment="Left" IsHitTestVisible="False">
+                                <Grid Width="480" Height="320">
+                                    <Border Width="400" Height="250" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#18181B"
+                                            BorderBrush="#2E2E33" BorderThickness="1" CornerRadius="14" Padding="22,20">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{DynamicResource L_Demo_sales__last_30_days}" Foreground="#A1A1AA" FontSize="12" />
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Text="{Binding Preview.SalesTotal, StringFormat={}{0:N2} €}" Foreground="#FAFAFA" FontSize="26" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Preview.SalesGrowth, StringFormat={}{0:+0.0%}}" Foreground="#4ADE80" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <ItemsControl ItemsSource="{Binding Preview.BarHeights}" Height="110" Margin="0,16,0,0">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:Double">
+                                                        <Border Height="{Binding}" Margin="4,0" CornerRadius="3,3,0,0"
+                                                                Background="#3B82F6" Opacity="0.8" VerticalAlignment="Bottom" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Width="250" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#1C1C20"
+                                            BorderBrush="#3A3A40" BorderThickness="1" CornerRadius="14" Padding="18,16">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{DynamicResource L_Needs_attention}" Foreground="#A1A1AA" FontSize="12" />
+                                            <ItemsControl ItemsSource="{Binding Preview.LowStock}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:LoginPreviewStock">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                            <TextBlock Classes="ellipsis" Text="{Binding Name}" Foreground="#FAFAFA"
+                                                                       FontSize="13" FontWeight="Medium" />
+                                                            <TextBlock Grid.Column="1" Classes="previewStockQuantity"
+                                                                       Classes.outOfStock="{Binding IsOutOfStock}"
+                                                                       Text="{Binding Caption}" FontSize="13" FontWeight="SemiBold" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Viewbox>
+                        </StackPanel>
+                    </Grid>
+                </Panel>
+            </Border>
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="24,28">
+                    <!-- The form in a card, so it reads as one block on the page. -->
+                    <Border Classes="card" MaxWidth="420" Padding="32" VerticalAlignment="Center">
+                    <StackPanel Spacing="12">
+                        <Grid x:Name="MobileBrand" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,16">
+                            <Border Background="#2563EB" CornerRadius="12" Width="44" Height="44"><controls:AppIcon Kind="Logo" Width="26" Height="26" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+                            <TextBlock Grid.Column="1" Text="Inventory Manager" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                        <TextBlock Classes="title" Text="{DynamicResource L_Sign_in}" />
+                        <StackPanel>
+                            <Label Content="{DynamicResource L_Username}" Target="UsernameBox" />
+                            <TextBox x:Name="UsernameBox" Text="{Binding Username}"
+                                     AutomationProperties.Name="{DynamicResource L_Username}" IsEnabled="{Binding !LoginCommand.IsRunning}" />
+                            <Label Content="{DynamicResource L_Password}" Target="PasswordBox" />
+                            <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•"
+                                     TextInputOptions.ContentType="Password" AutomationProperties.Name="{DynamicResource L_Password}" IsEnabled="{Binding !LoginCommand.IsRunning}" />
+                        </StackPanel>
+                        <TextBlock Classes="error" Text="{Binding Error}"
+                                   IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <Button Classes="accent" Content="{DynamicResource L_Sign_in}" IsDefault="True" HorizontalAlignment="Stretch"
+                                Command="{Binding LoginCommand}" Margin="0,8,0,0" />
+                        <TextBlock Classes="secondary" Text="{DynamicResource L_Need_access__Contact_your_administrator_}" FontSize="12" TextAlignment="Center" />
+                    </StackPanel>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+        <controls:LoadingIndicator IsBusy="{Binding LoginCommand.IsRunning}" />
+    </Panel>
 </UserControl>

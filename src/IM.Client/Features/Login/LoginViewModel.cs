@@ -1,3 +1,4 @@
+using IM.Client.Localization;
 using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,6 +10,8 @@ namespace IM.Client.Features.Login;
 
 public partial class LoginViewModel( ApiClient api, Action onLoggedIn ) : ViewModelBase
 {
+    public LoginPreview Preview { get; } = new();
+
     [ObservableProperty]
     public partial string Username { get; set; } = "";
 
@@ -23,14 +26,15 @@ public partial class LoginViewModel( ApiClient api, Action onLoggedIn ) : ViewMo
     {
         if ( string.IsNullOrWhiteSpace( Username ) || string.IsNullOrWhiteSpace( Password ) )
         {
-            Error = "Enter your username and password.";
+            Error = UiLanguage.Text( "Enter your username and password." );
             return;
         }
 
         Error = null;
         try
         {
-            await api.LoginAsync( Username.Trim(), Password );
+            // Every username is lowercase, so "Admin" signs in as "admin".
+            await api.LoginAsync( Username.Trim().ToLowerInvariant(), Password );
             onLoggedIn();
         }
         catch ( ApiException e )

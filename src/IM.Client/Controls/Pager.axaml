@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.ViewModels"
+             x:Class="IM.Client.Controls.Pager" x:DataType="vm:IPagedList">
+    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0"
+            Padding="12,6" IsVisible="{Binding HasPages}">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBlock Classes="secondary" FontSize="13" Text="{Binding PageText}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="rowAction" Content="{DynamicResource L_Previous}" Command="{Binding PreviousPageCommand}" />
+            <Button Grid.Column="2" Classes="rowAction" Content="{DynamicResource L_Next}" Command="{Binding NextPageCommand}" />
+        </Grid>
+    </Border>
+</UserControl>

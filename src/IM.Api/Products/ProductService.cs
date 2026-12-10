@@ -3,6 +3,7 @@ using IM.Api.Errors;
 using IM.Core.Entities;
 using IM.Data;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace IM.Api.Products;
 
@@ -92,9 +93,16 @@ public class ProductService( InventoryDbContext db )
 
     public async Task DeleteAsync( Guid id, CancellationToken cancellationToken )
     {
-        var deleted = await db.Products.Where( x => x.Id == id ).ExecuteDeleteAsync( cancellationToken );
-        if ( deleted == 0 )
-            throw ApiException.NotFound( "Product not found." );
+        try
+        {
+            var deleted = await db.Products.Where( x => x.Id == id ).ExecuteDeleteAsync( cancellationToken );
+            if ( deleted == 0 )
+                throw ApiException.NotFound( "Product not found." );
+        }
+        catch ( PostgresException e ) when ( e.SqlState is PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation )
+        {
+            throw ApiException.Conflict( "This product has stock movements or orders and cannot be deleted." );
+        }
     }
 
     private static void Apply( Product product, ProductRequest request )

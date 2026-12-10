@@ -7,7 +7,7 @@ namespace IM.Client.Android;
 [Activity(
     Label = "Inventory Manager",
     Theme = "@style/MyTheme.NoActionBar",
-    Icon = "@drawable/icon",
+    Icon = "@drawable/inventory_mark",
     MainLauncher = true,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode )]
 public class MainActivity : AvaloniaMainActivity { }

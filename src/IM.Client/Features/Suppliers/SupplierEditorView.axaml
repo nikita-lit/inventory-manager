@@ -2,24 +2,40 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Suppliers"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Suppliers.SupplierEditorView"
-             x:DataType="vm:SupplierEditorViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
+             x:Class="IM.Client.Features.Suppliers.SupplierEditorView" x:DataType="vm:SupplierEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page editorPage">
             <StackPanel.IsEnabled>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="!SaveCommand.IsRunning" />
                     <Binding Path="!DeleteCommand.IsRunning" />
                 </MultiBinding>
             </StackPanel.IsEnabled>
-            <TextBlock Classes="title" Text="{Binding Title}" />
-            <Label Content="Name" Target="NameBox" />
-            <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
-            <Label Content="Email (optional)" Target="EmailBox" />
-            <TextBox x:Name="EmailBox" MaxLength="254" Text="{Binding Email}" />
-            <Label Content="Phone (optional)" Target="PhoneBox" />
-            <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
-            <controls:EditorActions Margin="0,12,0,0" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{DynamicResource L_Suppliers}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                        <TextBlock Text="{DynamicResource L_Suppliers}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <StackPanel Classes="formFields">
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Supplier_name}" Target="NameBox" />
+                    <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Email__optional_}" Target="EmailBox" />
+                    <TextBox x:Name="EmailBox" PlaceholderText="name@company.com" MaxLength="254" Text="{Binding Email}" TextInputOptions.ContentType="Email" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Phone__optional_}" Target="PhoneBox" />
+                    <TextBox x:Name="PhoneBox" MaxLength="50" Text="{Binding Phone}" />
+                </StackPanel>
+            </StackPanel>
+            <controls:EditorActions />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -5,7 +5,9 @@
         xmlns:views="using:IM.Client.Features.Main"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="IM.Client.Desktop.MainWindow"
-        Icon="avares://IM.Client/Assets/avalonia-logo.ico"
+        Icon="avares://IM.Client/Assets/inventory-icon.png"
+        Width="1280" Height="820" MinWidth="360" MinHeight="480"
+        Background="{DynamicResource PageBackground}"
         Title="Inventory Manager">
     <views:MainView />
 </Window>

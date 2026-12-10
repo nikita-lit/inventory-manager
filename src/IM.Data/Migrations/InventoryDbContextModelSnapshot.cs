@@ -221,9 +221,15 @@ namespace IM.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<Guid?>("ReversedMovementId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OrderLineId")
+                        .IsUnique();
+
+                    b.HasIndex("ReversedMovementId")
                         .IsUnique();
 
                     b.HasIndex("ProductId", "OccurredAt");
@@ -276,6 +282,9 @@ namespace IM.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
+
+                    b.Property<int>("TokenVersion")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Username")
                         .IsRequired()
@@ -360,9 +369,16 @@ namespace IM.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("IM.Core.Entities.StockMovement", "ReversedMovement")
+                        .WithOne("Reversal")
+                        .HasForeignKey("IM.Core.Entities.StockMovement", "ReversedMovementId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("OrderLine");
 
                     b.Navigation("Product");
+
+                    b.Navigation("ReversedMovement");
                 });
 
             modelBuilder.Entity("IM.Core.Entities.Category", b =>
@@ -388,6 +404,11 @@ namespace IM.Data.Migrations
             modelBuilder.Entity("IM.Core.Entities.Product", b =>
                 {
                     b.Navigation("StockMovements");
+                });
+
+            modelBuilder.Entity("IM.Core.Entities.StockMovement", b =>
+                {
+                    b.Navigation("Reversal");
                 });
 
             modelBuilder.Entity("IM.Core.Entities.Supplier", b =>

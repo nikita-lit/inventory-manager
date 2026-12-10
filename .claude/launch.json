@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "client-browser",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "ASPNETCORE_URLS=http://localhost:5245",
+        "dotnet",
+        "run",
+        "--project",
+        "src/IM.Client.Browser",
+        "--no-launch-profile"
+      ],
+      "port": 5245
+    },
+    {
+      "name": "client-browser-release",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "ASPNETCORE_URLS=http://localhost:5246",
+        "dotnet",
+        "run",
+        "--project",
+        "src/IM.Client.Browser",
+        "-c",
+        "Release",
+        "--no-launch-profile"
+      ],
+      "port": 5246
+    },
+    {
+      "name": "client-browser-aot",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5247",
+        "--bind",
+        "localhost",
+        "--directory",
+        "artifacts/web/wwwroot"
+      ],
+      "port": 5247
+    }
+  ]
+}

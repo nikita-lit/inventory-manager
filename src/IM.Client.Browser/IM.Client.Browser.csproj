@@ -3,7 +3,15 @@
         <TargetFramework>net10.0-browser</TargetFramework>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <WasmBuildNative>true</WasmBuildNative>
+        <WasmIncludeFullIcuData>true</WasmIncludeFullIcuData>
+        <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
         <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    </PropertyGroup>
+
+    <!-- Published Release builds are compiled ahead of time to WebAssembly; the interpreter that runs Debug
+         builds is too slow for scrolling and typing. AOT applies to dotnet publish, not dotnet run. -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <RunAOTCompilation>true</RunAOTCompilation>
     </PropertyGroup>
 
     <ItemGroup>

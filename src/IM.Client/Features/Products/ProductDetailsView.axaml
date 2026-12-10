@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.Products"
+             x:Class="IM.Client.Features.Products.ProductDetailsView" x:DataType="vm:ProductDetailsViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page" Spacing="20">
+            <controls:ResponsiveGrid Classes="pageHeader" MinimumColumnWidth="300" Margin="0,0,0,8">
+                <StackPanel Spacing="8">
+                    <TextBlock Classes="title" Text="{Binding Product.Name}" />
+                    <TextBlock Classes="secondary" Text="{Binding Product.Summary}" />
+                </StackPanel>
+                <WrapPanel Classes="actions">
+                    <Button Content="{DynamicResource L_Edit_product}" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" />
+                    <Button Classes="iconButton" Command="{Binding LoadCommand}" ToolTip.Tip="{DynamicResource L_Refresh}" AutomationProperties.Name="{DynamicResource L_Refresh}">
+                        <controls:AppIcon Kind="Refresh" Width="18" Height="18" />
+                    </Button>
+                    <Button x:Name="BackButton" Command="{Binding BackCommand}" AutomationProperties.Name="{DynamicResource L_Back}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                            <TextBlock Text="{DynamicResource L_Back}" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+            </controls:ResponsiveGrid>
+            <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <controls:ResponsiveGrid Classes="cards metrics" Columns="4" MinimumColumnWidth="130">
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_In_stock}" FontSize="12" />
+                            <TextBlock Classes="metric" Text="{Binding Product.Stock}"
+                                       Classes.warning="{Binding Product.IsLowStock}" Classes.critical="{Binding Product.IsOutOfStock}" />
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_Below_minimum}" FontSize="12" IsVisible="{Binding Product.IsLowStock}" />
+                            <TextBlock Classes="secondary" Text="{DynamicResource L_Out_of_stock}" FontSize="12" IsVisible="{Binding Product.IsOutOfStock}" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Minimum_stock}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Product.MinimumStock}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon neutral" VerticalAlignment="Top"><controls:AppIcon Kind="Stock" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Unit_price____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Product.Price, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
+                </Border>
+                <Border Classes="card summaryCard">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Stock_value____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding StockValue, StringFormat={}{0:N2}}" /></StackPanel>
+                        <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                    </Grid>
+                </Border>
+            </controls:ResponsiveGrid>
+            <controls:ResponsiveGrid Classes="cards" MinimumColumnWidth="340">
+                <Border Classes="card" Padding="0" VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Spacing="4" Margin="20,16,20,12">
+                            <Grid Classes="cardHeader" ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Stock_history}" />
+                                <Button Grid.Column="1" Classes="link" Content="{DynamicResource L_View_all}" Command="{Binding ShowHistoryCommand}"
+                                        IsVisible="{Binding CanShowHistory}" />
+                            </Grid>
+                            <TextBlock Classes="secondary" FontSize="12" IsVisible="{Binding HasHistory}"
+                                       Text="{Binding SoldRecently, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0_N0__units_sold_in_this_history}" />
+                        </StackPanel>
+                        <controls:EmptyState Title="{DynamicResource L_No_movements_yet}" Icon="History" Margin="20,0,20,20"
+                                             Description="{DynamicResource L_Deliveries__removals_and_orders_of_this_product_appear_here_}"
+                                             IsVisible="{Binding ShowsNoHistory}" />
+                        <Grid Classes="tableHeader" ColumnDefinitions="110,*,56,56" ColumnSpacing="12" Margin="20,0,20,8" IsVisible="{Binding HasHistory}">
+                            <TextBlock Text="{DynamicResource L_Date}" />
+                            <TextBlock Grid.Column="1" Text="{DynamicResource L_Source}" />
+                            <TextBlock Grid.Column="2" Text="{DynamicResource L_Change}" TextAlignment="Right" />
+                            <TextBlock Grid.Column="3" Text="{DynamicResource L_Stock}" TextAlignment="Right" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding RecentMovements}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MovementRow">
+                                    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="20,10">
+                                        <Grid ColumnDefinitions="110,*,56,56" ColumnSpacing="12">
+                                            <TextBlock Classes="secondary" FontSize="12" Text="{Binding Movement.When}" VerticalAlignment="Center" />
+                                            <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Movement.Source}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                <TextBlock Classes="badge neutral" Text="{DynamicResource L_Undone}" IsVisible="{Binding Movement.IsReversed}" />
+                                            </WrapPanel>
+                                            <TextBlock Grid.Column="2" Classes="change" Classes.incoming="{Binding Movement.IsIncoming}"
+                                                       Text="{Binding Movement.Change}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding StockAfter}" TextAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding CanMoveStock}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Adjust_stock}" Margin="0,0,0,8" />
+                        <Label Content="{DynamicResource L_Quantity}" Target="QuantityBox" />
+                        <NumericUpDown x:Name="QuantityBox" Value="{Binding Quantity}" Minimum="1" Maximum="1000000"
+                                       FormatString="0" ParsingNumberStyle="Integer" />
+                        <Label Content="{DynamicResource L_Reason__optional_}" Target="ReasonBox" />
+                        <TextBox x:Name="ReasonBox" PlaceholderText="{DynamicResource L_e_g__Supplier_delivery}" MaxLength="500" Text="{Binding Reason}" />
+                        <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="0,16,0,0" IsVisible="{Binding !IsConfirmingRemoval}">
+                            <Button Content="{DynamicResource L_Receive_stock}" Classes="accent" Command="{Binding ReceiveCommand}" />
+                            <Button Content="{DynamicResource L_Remove_stock}" Command="{Binding RemoveCommand}" />
+                        </WrapPanel>
+                        <StackPanel Spacing="12" Margin="0,16,0,0" IsVisible="{Binding IsConfirmingRemoval}">
+                            <TextBlock Classes="badge warning" TextWrapping="Wrap"
+                                       Text="{DynamicResource L_The_stock_will_drop_below_its_minimum__Remove_anyway_}" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                <Button Content="{DynamicResource L_Remove_anyway}" Classes="accent" Command="{Binding RemoveCommand}" />
+                                <Button Content="{DynamicResource L_Cancel}" Command="{Binding CancelRemovalCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </controls:ResponsiveGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

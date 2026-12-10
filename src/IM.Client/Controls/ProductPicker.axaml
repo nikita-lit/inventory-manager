@@ -1,14 +1,62 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:IM.Client.ViewModels"
-             x:Class="IM.Client.Controls.ProductPicker"
-             x:DataType="vm:ProductFormViewModel">
-    <StackPanel Spacing="12">
-        <ComboBox PlaceholderText="Product" HorizontalAlignment="Stretch" AutomationProperties.Name="Product"
-                  ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}"
-                  DisplayMemberBinding="{Binding Label}" />
-        <NumericUpDown PlaceholderText="Quantity" AutomationProperties.Name="Quantity"
-                       Value="{Binding Quantity}" Minimum="1" Maximum="1000000" FormatString="0"
-                       ParsingNumberStyle="Integer" />
-    </StackPanel>
+             xmlns:api="using:IM.Client.Api"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.Features.Stock"
+             x:Class="IM.Client.Controls.ProductPicker" x:DataType="vm:StockViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="/Styles/CatalogProductTable.axaml" />
+        <Style Selector="Button.pickerRow">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="20,12" />
+        </Style>
+    </UserControl.Styles>
+    <Panel Background="#A60A0A0B">
+        <Border x:Name="PickerDialog" Classes="card" MaxWidth="1080" MaxHeight="720" Margin="16"
+                KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="{DynamicResource L_Select_a_product}">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+                    <TextBlock Classes="sectionTitle" Text="{DynamicResource L_Select_a_product}" VerticalAlignment="Center" />
+                    <Button x:Name="CloseButton" Grid.Column="1" Classes="iconButton" Click="Close"
+                            AutomationProperties.Name="{DynamicResource L_Close}" ToolTip.Tip="{DynamicResource L_Close}">
+                        <controls:AppIcon Kind="Close" Width="18" Height="18" />
+                    </Button>
+                </Grid>
+                <controls:ProductFormFilters x:Name="Filters" DockPanel.Dock="Top" Margin="0,0,0,16" />
+                <Panel>
+                    <controls:EmptyState Title="{DynamicResource L_No_products_found}" Description="{DynamicResource L_Try_a_different_search_or_filter_}"
+                                         Icon="Box" IsVisible="{Binding !HasMatches}" VerticalAlignment="Top" />
+                    <Border Classes="card listFrame" Container.Name="catalogTable" Container.Sizing="Width" IsVisible="{Binding HasMatches}">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Classes="tableHeader catalogWideRow" ColumnDefinitions="2.2*,*,*,110,130"
+                                  ColumnSpacing="12" Margin="20,10">
+                                <TextBlock Text="{DynamicResource L_Product}" />
+                                <TextBlock Grid.Column="1" Text="{DynamicResource L_Category}" />
+                                <TextBlock Grid.Column="2" Text="{DynamicResource L_Supplier}" />
+                                <TextBlock Grid.Column="3" Text="{DynamicResource L_Price}" TextAlignment="Right" />
+                                <TextBlock Grid.Column="4" Text="{DynamicResource L_Stock}" />
+                            </Grid>
+                            <Border DockPanel.Dock="Top" Classes="tableRule" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Matches}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="api:Product">
+                                            <Button Classes="row pickerRow catalogRow" Click="ChooseProduct" AutomationProperties.Name="{Binding PickerLabel}">
+                                                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource CatalogProductDetails}"
+                                                                  HorizontalContentAlignment="Stretch" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </Panel>
+            </DockPanel>
+        </Border>
+    </Panel>
 </UserControl>

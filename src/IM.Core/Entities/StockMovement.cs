@@ -17,4 +17,9 @@ public class StockMovement
     public string? Reason { get; set; }
     public Guid? OrderLineId { get; set; }
     public OrderLine? OrderLine { get; set; }
+
+    // Set on a correction that undoes an earlier manual movement; each movement can be reversed once.
+    public Guid? ReversedMovementId { get; set; }
+    public StockMovement? ReversedMovement { get; set; }
+    public StockMovement? Reversal { get; set; }
 }

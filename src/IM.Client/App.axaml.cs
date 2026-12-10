@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using IM.Client.Features.Main;
+using IM.Client.Features.Settings;
 
 namespace IM.Client;
 
@@ -10,6 +11,7 @@ public class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load( this );
+        AppearancePreferences.Initialize();
 #if DEBUG
         this.AttachDeveloperTools();
 #endif

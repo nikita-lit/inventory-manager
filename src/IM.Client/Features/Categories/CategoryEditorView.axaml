@@ -2,20 +2,32 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Categories"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Categories.CategoryEditorView"
-             x:DataType="vm:CategoryEditorViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
+             x:Class="IM.Client.Features.Categories.CategoryEditorView" x:DataType="vm:CategoryEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page editorPage">
             <StackPanel.IsEnabled>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="!SaveCommand.IsRunning" />
                     <Binding Path="!DeleteCommand.IsRunning" />
                 </MultiBinding>
             </StackPanel.IsEnabled>
-            <TextBlock Classes="title" Text="{Binding Title}" />
-            <Label Content="Name" Target="NameBox" />
-            <TextBox x:Name="NameBox" MaxLength="100" Text="{Binding Name}" />
-            <controls:EditorActions Margin="0,12,0,0" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{DynamicResource L_Categories}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                        <TextBlock Text="{DynamicResource L_Categories}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <StackPanel Classes="formFields">
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Category_name}" Target="NameBox" />
+                    <TextBox x:Name="NameBox" PlaceholderText="{DynamicResource L_e_g__Office_supplies}" MaxLength="100" Text="{Binding Name}" />
+                </StackPanel>
+            </StackPanel>
+            <controls:EditorActions />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

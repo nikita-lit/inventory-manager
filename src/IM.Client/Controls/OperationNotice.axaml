@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:IM.Client.Controls"
+             xmlns:vm="using:IM.Client.ViewModels"
+             x:Class="IM.Client.Controls.OperationNotice" x:DataType="vm:ProductFormViewModel"
+             IsVisible="{Binding HasNotice}">
+    <!-- A form error in the same look as the window's toast; successes go to that toast. -->
+    <Border Classes="toast error">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <controls:AppIcon Classes="toastIcon" Kind="Warning" />
+            <TextBlock Grid.Column="1" Classes="toastText" Text="{Binding Error}" AutomationProperties.LiveSetting="Assertive" />
+            <Button Grid.Column="2" Classes="toastClose" Command="{Binding ClearMessagesCommand}"
+                    AutomationProperties.Name="{DynamicResource L_Close}" ToolTip.Tip="{DynamicResource L_Close}">
+                <controls:AppIcon Kind="Close" Width="16" Height="16" />
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

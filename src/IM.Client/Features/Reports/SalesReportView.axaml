@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:IM.Client.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IM.Client.Features.Reports"
+             xmlns:controls="using:IM.Client.Controls"
+             x:Class="IM.Client.Features.Reports.SalesReportView" x:DataType="vm:SalesReportViewModel">
+    <Panel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="16" Margin="0,16,0,4">
+                <controls:ResponsiveGrid Classes="cards metrics" MinimumColumnWidth="130" IsVisible="{Binding Report, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Revenue____}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Report.Total, StringFormat={}{0:N2}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Euro" /></Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="card summaryCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="6"><TextBlock Classes="secondary" Text="{DynamicResource L_Units_sold}" FontSize="12" /><TextBlock Classes="metric" Text="{Binding Report.Quantity, StringFormat={}{0:N0}}" /></StackPanel>
+                            <Border Grid.Column="1" Margin="12,0,0,0" Classes="iconTile metricIcon" VerticalAlignment="Top"><controls:AppIcon Kind="Order" /></Border>
+                        </Grid>
+                    </Border>
+                </controls:ResponsiveGrid>
+                <Border Classes="card" Padding="20,8,20,20">
+                    <controls:ResponsiveGrid Columns="4" MinimumColumnWidth="170" ColumnSpacing="16" RowSpacing="4">
+                        <StackPanel>
+                            <Label Content="{DynamicResource L_From}" Target="FromBox" />
+                            <CalendarDatePicker x:Name="FromBox" SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                                SelectedDate="{Binding From}" DisplayDateStart="{Binding EarliestDate}" DisplayDateEnd="{Binding LatestStart}"
+                                                PlaceholderText="{DynamicResource L_Start_date}" AutomationProperties.Name="{DynamicResource L_From}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel>
+                            <Label Content="{DynamicResource L_To}" Target="ToBox" />
+                            <CalendarDatePicker x:Name="ToBox" SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                                SelectedDate="{Binding To}" DisplayDateStart="{Binding EarliestEnd}" DisplayDateEnd="{Binding LatestDate}"
+                                                PlaceholderText="{DynamicResource L_End_date}" AutomationProperties.Name="{DynamicResource L_To}" HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                        <StackPanel>
+                            <Label Content="{DynamicResource L_Category}" Target="CategoryBox" />
+                            <ComboBox x:Name="CategoryBox" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" AutomationProperties.Name="{DynamicResource L_Category}" />
+                        </StackPanel>
+                        <Button Content="{DynamicResource L_Apply_filters}" Classes="accent fieldAction" Command="{Binding LoadCommand}" VerticalAlignment="Bottom" Margin="0,12,0,0" HorizontalAlignment="Stretch" />
+                    </controls:ResponsiveGrid>
+                </Border>
+                <TextBlock Classes="error" Text="{Binding DateInputError}"
+                           IsVisible="{Binding DateInputError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <controls:EmptyState Title="{DynamicResource L_No_sales_in_this_period}" Description="{DynamicResource L_Try_a_different_date_range_or_category_}" Icon="Reports" IsVisible="{Binding IsEmpty}" />
+                <ItemsControl ItemsSource="{Binding Report.Categories}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="card" Margin="0,0,0,16">
+                                <StackPanel Spacing="16">
+                                    <controls:ResponsiveGrid MinimumColumnWidth="220" ColumnSpacing="16" RowSpacing="10">
+                                        <TextBlock Classes="sectionTitle" Text="{Binding CategoryName}" VerticalAlignment="Center" />
+                                        <WrapPanel Classes="rowDetails" ItemSpacing="12" LineSpacing="8">
+                                            <TextBlock Classes="badge" Text="{Binding Quantity, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0__units}" />
+                                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Total, StringFormat={}{0:N2} €}" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                    </controls:ResponsiveGrid>
+                                    <ItemsControl ItemsSource="{Binding Products}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="0,14" >
+                                                    <controls:ResponsiveGrid MinimumColumnWidth="200" ColumnSpacing="16" RowSpacing="8">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{Binding ProductName}" TextWrapping="Wrap" FontWeight="Medium" />
+                                                            <TextBlock Classes="secondary" Text="{Binding Sku}" FontSize="12" />
+                                                        </StackPanel>
+                                                        <WrapPanel Classes="rowDetails" ItemSpacing="16" LineSpacing="6" VerticalAlignment="Center">
+                                                            <TextBlock Classes="secondary" Text="{Binding Quantity, Converter={x:Static loc:LocalizedFormat.Instance}, ConverterParameter=L__0__units}" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding Total, StringFormat={}{0:N2} €}" FontWeight="Medium" VerticalAlignment="Center" />
+                                                        </WrapPanel>
+                                                    </controls:ResponsiveGrid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+        <controls:LoadingIndicator IsBusy="{Binding LoadCommand.IsRunning}" />
+    </Panel>
+</UserControl>

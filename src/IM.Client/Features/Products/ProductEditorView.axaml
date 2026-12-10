@@ -2,35 +2,55 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:IM.Client.Features.Products"
              xmlns:controls="using:IM.Client.Controls"
-             x:Class="IM.Client.Features.Products.ProductEditorView"
-             x:DataType="vm:ProductEditorViewModel">
-    <ScrollViewer>
-        <StackPanel Margin="16" MaxWidth="480" Spacing="4">
+             x:Class="IM.Client.Features.Products.ProductEditorView" x:DataType="vm:ProductEditorViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Classes="page editorPage">
             <StackPanel.IsEnabled>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="!SaveCommand.IsRunning" />
                     <Binding Path="!DeleteCommand.IsRunning" />
                 </MultiBinding>
             </StackPanel.IsEnabled>
-            <TextBlock Classes="title" Text="{Binding Title}" />
-            <Label Content="SKU" Target="SkuBox" />
-            <TextBox x:Name="SkuBox" MaxLength="50" Text="{Binding Sku}" />
-            <Label Content="Name" Target="NameBox" />
-            <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
-            <Label Content="Price, €" Target="PriceBox" />
-            <TextBox x:Name="PriceBox" MaxLength="13" Text="{Binding Price}" />
-            <Label Content="Minimum stock" Target="MinimumStockBox" />
-            <NumericUpDown x:Name="MinimumStockBox" Value="{Binding MinimumStock}" Minimum="0" Maximum="2147483647"
-                           FormatString="0" ParsingNumberStyle="Integer" />
-            <Label Content="Category" Target="CategoryBox" />
-            <ComboBox x:Name="CategoryBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Categories}"
-                      SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding Name}" />
-            <Label Content="Supplier" Target="SupplierBox" />
-            <ComboBox x:Name="SupplierBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Suppliers}"
-                      SelectedItem="{Binding SelectedSupplier}" DisplayMemberBinding="{Binding Name}" />
-            <Button Content="Load current values" Margin="0,12,0,0" Command="{Binding ShowNewerCommand}"
-                    IsVisible="{Binding NewerProduct, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <controls:EditorActions Margin="0,12,0,0" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <TextBlock Classes="title" Text="{Binding Title}" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                        AutomationProperties.Name="{DynamicResource L_Products}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls:AppIcon Kind="Back" Width="16" Height="16" />
+                        <TextBlock Text="{DynamicResource L_Products}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <StackPanel Classes="formFields">
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Product_name}" Target="NameBox" />
+                    <TextBox x:Name="NameBox" MaxLength="200" Text="{Binding Name}" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="SKU" Target="SkuBox" />
+                    <TextBox x:Name="SkuBox" PlaceholderText="{DynamicResource L_e_g__PRD_001}" MaxLength="50" Text="{Binding Sku}" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Unit_price___}" Target="PriceBox" />
+                    <TextBox x:Name="PriceBox" PlaceholderText="0.00" MaxLength="13" Text="{Binding Price}" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Minimum_stock}" Target="MinimumStockBox" />
+                    <NumericUpDown x:Name="MinimumStockBox" Value="{Binding MinimumStock}" Minimum="0" Maximum="2147483647"
+                                   FormatString="0" ParsingNumberStyle="Integer" ShowButtonSpinner="False" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Category}" Target="CategoryBox" />
+                    <ComboBox x:Name="CategoryBox" PlaceholderText="{DynamicResource L_Select_a_category}" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberBinding="{Binding DisplayName}" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="{DynamicResource L_Supplier}" Target="SupplierBox" />
+                    <ComboBox x:Name="SupplierBox" PlaceholderText="{DynamicResource L_Select_a_supplier}" ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}" DisplayMemberBinding="{Binding Name}" />
+                </StackPanel>
+                <Button Content="{DynamicResource L_Load_current_values}" HorizontalAlignment="Left" Command="{Binding ShowNewerCommand}"
+                        IsVisible="{Binding NewerProduct, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+            <controls:EditorActions />
         </StackPanel>
     </ScrollViewer>
 </UserControl>
