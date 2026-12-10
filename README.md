@@ -27,7 +27,7 @@ More in [docs](docs): [architecture](docs/architecture.md), [API](docs/api.md), 
    docker compose up -d --build
    ```
 
-   The API listens on `http://localhost:5156` and applies migrations on start.
+   The API listens on `http://localhost:5156` and applies migrations on start. Swagger UI is at `http://localhost:5156/swagger`.
 3. Start a client and sign in as `admin` with `ADMIN_PASSWORD`:
 
    ```bash

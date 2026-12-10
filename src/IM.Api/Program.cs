@@ -9,7 +9,9 @@ using IM.Api.Reports;
 using IM.Api.Stock;
 using IM.Api.Suppliers;
 using IM.Data;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using Swashbuckle.AspNetCore.SwaggerUI;
 
 namespace IM.Api;
 
@@ -54,8 +56,8 @@ public class Program
         builder.Services.AddSingleton<StockConnections>();
         builder.Services.AddScoped<StockNotifier>();
 
-        // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-        builder.Services.AddOpenApi();
+        // The document Swagger UI shows; the transformer adds the Authorize button for the JWT.
+        builder.Services.AddOpenApi( AddBearerSecurity );
 
         var app = builder.Build();
 
@@ -70,6 +72,8 @@ public class Program
         if ( app.Environment.IsDevelopment() )
         {
             app.MapOpenApi().AllowAnonymous();
+            // Before authorization: the page itself is static and needs no token.
+            app.UseSwaggerUI( ShowOpenApiDocument );
         }
 
         app.UseExceptionHandler();
@@ -100,5 +104,16 @@ public class Program
         app.MapStockSocket();
 
         app.Run();
+    }
+
+    private static void AddBearerSecurity( OpenApiOptions options )
+    {
+        options.AddDocumentTransformer<BearerSecurityTransformer>();
+    }
+
+    private static void ShowOpenApiDocument( SwaggerUIOptions options )
+    {
+        options.SwaggerEndpoint( "/openapi/v1.json", "Inventory Manager API" );
+        options.DocumentTitle = "Inventory Manager API";
     }
 }

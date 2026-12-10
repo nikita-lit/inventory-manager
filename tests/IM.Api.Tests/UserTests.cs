@@ -24,6 +24,19 @@ public class UserTests( PostgresFixture postgres ) : IClassFixture<PostgresFixtu
     }
 
     [Fact]
+    public async Task Swagger_opens_without_a_token_and_offers_the_bearer_scheme()
+    {
+        using var anonymous = _api.CreateClient();
+
+        using var page = await anonymous.GetAsync( "/swagger/index.html" );
+        var document = await anonymous.GetStringAsync( "/openapi/v1.json" );
+
+        Assert.Equal( HttpStatusCode.OK, page.StatusCode );
+        Assert.Contains( "\"bearer\"", document );
+        Assert.Contains( "/api/auth/login", document );
+    }
+
+    [Fact]
     public async Task Admin_lists_accounts_without_passwords()
     {
         using var admin = _api.CreateClient( await _api.LoginAsync( "admin" ) );

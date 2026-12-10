@@ -1,6 +1,7 @@
 # API
 
-Base address in development: `http://localhost:5156`. In development the OpenAPI document is at `/openapi/v1.json`.
+Base address in development: `http://localhost:5156`. In development there is Swagger UI at `/swagger` and the OpenAPI document at `/openapi/v1.json`.
+To try protected routes in Swagger, sign in with `POST /api/auth/login`, then paste the token under **Authorize**.
 
 Every request except sign-in needs `Authorization: Bearer <token>`. Errors come back as problem details with a readable message in `detail`.
 
