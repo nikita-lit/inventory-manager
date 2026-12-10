@@ -18,9 +18,9 @@ public record Product( Guid Id, string Sku, string Name, decimal Price, int Mini
     // Out of stock and low stock are shown differently, like in most inventory tools.
     public bool IsOutOfStock => Stock <= 0;
     public bool IsLowStock => IsBelowMinimum && !IsOutOfStock;
-    public string Summary => $"{Sku} · {CategoryName} · {SupplierName}";
-    public string PickerDetails => $"{Sku} · {StockLabel}";
-    public string PickerLabel => $"{Name} · {Sku}";
+    public string Summary => $"{Sku} | {CategoryName} | {SupplierName}";
+    public string PickerDetails => $"{Sku} | {StockLabel}";
+    public string PickerLabel => $"{Name} | {Sku}";
     public string StockLabel => IsOutOfStock ? UiLanguage.Text( "Out of stock" ) : UiLanguage.Format( "{0} in stock", Stock );
 
     public Product WithStock( long stock )
@@ -60,7 +60,7 @@ public record StockSummary( int Products, long Units, int BelowMinimum, decimal 
             if ( Products == 1 )
                 products = UiLanguage.Text( "1 product" );
 
-            return $"{products} · {UiLanguage.Format( "{0} in stock", Units )}";
+            return $"{products} | {UiLanguage.Format( "{0} in stock", Units )}";
         }
     }
 
@@ -94,7 +94,7 @@ public record OrderResponse( Guid Id, DateTimeOffset CreatedAt, decimal Total, L
     public string Number => Id.ToString( "N" )[..8].ToUpperInvariant();
     public string LinesSummary => string.Join( ", ", Lines.Select( line => $"{line.Quantity} × {line.ProductName}" ) );
 
-    // "5 units · Hammer, Gloves +1", so a list row says what was sold.
+    // "5 units | Hammer, Gloves +1", so a list row says what was sold.
     public string ItemsSummary
     {
         get
@@ -103,7 +103,7 @@ public record OrderResponse( Guid Id, DateTimeOffset CreatedAt, decimal Total, L
             if ( Lines.Count > 2 )
                 names += $" +{Lines.Count - 2}";
 
-            return $"{UiLanguage.Format( "{0} units", Quantity )} · {names}";
+            return $"{UiLanguage.Format( "{0} units", Quantity )} | {names}";
         }
     }
 }
@@ -123,8 +123,8 @@ public record StockMovementInfo( Guid Id, Guid ProductId, string Sku, string Pro
     public bool IsIncoming => Direction == "Incoming";
     public string Change => IsIncoming ? $"+{Quantity}" : $"−{Quantity}";
     public string When => OccurredAt.LocalDateTime.ToString( "dd.MM.yyyy HH:mm" );
-    public string Details => $"{When} · {Sku} · {Source}";
-    public string WhenAndSource => $"{When} · {Source}";
+    public string Details => $"{When} | {Sku} | {Source}";
+    public string WhenAndSource => $"{When} | {Source}";
     public string? OrderNumber => OrderId?.ToString( "N" )[..8].ToUpperInvariant();
     public string Source
     {

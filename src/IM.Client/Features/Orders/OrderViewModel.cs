@@ -18,7 +18,7 @@ public partial class OrderViewModel : ProductFormViewModel
     public bool HasLines => Lines.Count > 0;
     public bool HasLowStockLines => Lines.Any( x => x.IsBelowMinimumAfter );
     public bool CanSubmit => HasAvailableLines && !IsConfirming;
-    public string CartSummary => UiLanguage.Format( Lines.Count == 1 ? "Order · {0} line · {1:N2} €" : "Order · {0} lines · {1:N2} €",
+    public string CartSummary => UiLanguage.Format( Lines.Count == 1 ? "Order | {0} line | {1:N2} €" : "Order | {0} lines | {1:N2} €",
         Lines.Count, Total );
     public string LinesSummary
     {
@@ -26,8 +26,8 @@ public partial class OrderViewModel : ProductFormViewModel
         {
             var units = Lines.Sum( line => line.Quantity );
             if ( Lines.Count == 1 )
-                return UiLanguage.Format( "1 product · {0:N0} units", units );
-            return UiLanguage.Format( "{0} products · {1:N0} units", Lines.Count, units );
+                return UiLanguage.Format( "1 product | {0:N0} units", units );
+            return UiLanguage.Format( "{0} products | {1:N0} units", Lines.Count, units );
         }
     }
 

@@ -539,7 +539,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
             var rows = cart.GetVisualDescendants().OfType<Border>().Where( border => border.Classes.Contains( "cartLine" ) && border.IsEffectivelyVisible ).ToArray();
             Assert.True( rows.Length >= 8, $"Only {rows.Length} rows fit." );
             Assert.All( rows.Take( 1 ).Concat( rows.Skip( 2 ) ), row => Assert.True( row.Bounds.Height <= 56, $"Row height {row.Bounds.Height}" ) );
-            Assert.Contains( cart.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "12 products · 13 units" );
+            Assert.Contains( cart.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "12 products | 13 units" );
 
             // The scroll bar sits beside the totals, not over them.
             var scroll = cart.GetVisualDescendants().OfType<ScrollViewer>().Single();
@@ -974,7 +974,7 @@ public class LayoutTests( LayoutFixture fixture ) : IClassFixture<LayoutFixture>
         catalog.Load( [
             Sample,
             Sample with { Id = Guid.NewGuid(), Name = "Adjustable desk lamp", Sku = "OFC-1086", Stock = 4, Price = 45.50m, IsBelowMinimum = true },
-            Sample with { Id = Guid.NewGuid(), Name = "A4 recycled paper · 500 sheets", Sku = "OFC-2031", Stock = 126, Price = 6.80m },
+            Sample with { Id = Guid.NewGuid(), Name = "A4 recycled paper, 500 sheets", Sku = "OFC-2031", Stock = 126, Price = 6.80m },
             Sample with { Id = Guid.NewGuid(), Name = "Extra long product name to check wrapping on small phone screens", Sku = "OFC-2040", Stock = 12 },
             ..Enumerable.Range( 1, 25 ).Select( i => Sample with { Id = Guid.NewGuid(), Name = $"Workshop item {i}", Sku = $"W-{i}" } )
         ] );

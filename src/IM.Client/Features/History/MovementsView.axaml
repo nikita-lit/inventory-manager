@@ -32,7 +32,7 @@
                     <StackPanel Spacing="4">
                         <TextBlock FontWeight="SemiBold" Text="{DynamicResource L_Undo_this_movement_}" />
                         <TextBlock TextWrapping="Wrap">
-                            <Run Text="{Binding PendingReversal.Change}" /><Run Text=" · " /><Run Text="{Binding PendingReversal.ProductName}" /><Run Text=" · " /><Run Text="{Binding PendingReversal.When}" />
+                            <Run Text="{Binding PendingReversal.Change}" /><Run Text=" | " /><Run Text="{Binding PendingReversal.ProductName}" /><Run Text=" | " /><Run Text="{Binding PendingReversal.When}" />
                         </TextBlock>
                         <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap"
                                    Text="{DynamicResource L_An_opposite_movement_is_added__Both_stay_in_the_history_}" />

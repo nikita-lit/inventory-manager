@@ -62,7 +62,7 @@
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Classes="secondary" FontSize="12" TextWrapping="Wrap">
-                                        <Run Text="{Binding Sku}" /><Run Text=" · " /><Run Text="{Binding Price, StringFormat={}{0:N2} €}" />
+                                        <Run Text="{Binding Sku}" /><Run Text=" | " /><Run Text="{Binding Price, StringFormat={}{0:N2} €}" />
                                     </TextBlock>
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Classes="badge" Classes.warning="{Binding IsLowStock}" Classes.critical="{Binding IsOutOfStock}"

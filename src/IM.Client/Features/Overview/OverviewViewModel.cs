@@ -22,7 +22,7 @@ public record SalesBar( DateOnly Date, decimal Total, double Height, long Quanti
             if ( Orders == 1 )
                 orders = UiLanguage.Text( "1 order" );
 
-            return UiLanguage.Format( "{0:ddd dd.MM}: {1:N2} € · {2:N0} units · {3}", Date, Total, Quantity, orders );
+            return UiLanguage.Format( "{0:ddd dd.MM}: {1:N2} € | {2:N0} units | {3}", Date, Total, Quantity, orders );
         }
     }
 }
