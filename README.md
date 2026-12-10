@@ -11,6 +11,8 @@ An ASP.NET Core API with PostgreSQL, a nightly worker for low stock reports, and
 | `src/IM.Client` | Shared Avalonia UI |
 | `src/IM.Client.Desktop`, `.Browser`, `.Android` | Client hosts |
 
+More in [docs](docs): [architecture](docs/architecture.md), [API](docs/api.md), [client](docs/client.md), [configuration](docs/configuration.md).
+
 ## Requirements
 
 - .NET 10 SDK, with the `wasm-tools` workload for the browser client
